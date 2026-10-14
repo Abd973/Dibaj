@@ -1,0 +1,232 @@
+# Scarf Store — Project Requirements
+
+## 1. Project Overview
+
+Build a custom-coded Arabic website, mobile-first e-commerce website for a small business selling scarves (شالات) in Egypt. Customers arrive at the storefront through links such as a Facebook ad's **Order Now** link, browse products, select options, add multiple items to a cart, and submit an order. The seller manages products, shipping rates, and orders through a private admin dashboard.
+
+This is a custom application, not a ready-made store-builder implementation.
+
+## 2. Agreed Technology Stack
+
+- **Frontend:** React + Vite.
+- **Backend:** Java + Spring Boot, exposing a REST API.
+- **Database:** PostgreSQL.
+- **Frontend hosting (planned):** Vercel or another static hosting provider whose plan permits the site's commercial use.
+- **Backend and database hosting (planned):** Railway or another provider that supports a continuously running Spring Boot service and persistent PostgreSQL.
+- **Repository layout:** Keep frontend and backend in separate directories in one repository.
+
+Suggested initial layout:
+
+```text
+scarf-store/
+├── frontend/          # React + Vite
+├── backend/           # Spring Boot application
+├── requirements.md
+├── AGENTS.md
+└── README.md           # Add during project setup
+```
+
+Hosting providers and paid plans are not final until current pricing, commercial-use terms, runtime support, and database persistence are checked before deployment.
+
+## 3. User Types
+
+### Customer
+- Browse the storefront and product details.
+- Choose product options/variants where available.
+- Add multiple products or variants to a cart and change quantities.
+- Enter delivery/contact details and place an order.
+- See an order confirmation after successful submission.
+
+### Admin / Seller
+- Sign in to a protected admin area.
+- Create, edit, activate/deactivate, and manage products.
+- Manage product images and options/variants where applicable.
+- Set and update shipping fees by Egyptian governorate.
+- View orders and update their statuses.
+- Review the customer and order details needed to fulfill and manually submit a shipment to the shipping company's system.
+
+There is one protected admin account in the initial version. Public admin registration is not required.
+
+## 4. Storefront and Product Catalog
+
+- The site must be responsive and designed mobile-first because customers may arrive from social-media ads.
+- Provide a home/product-listing page and product-detail view/page.
+- Products may have options such as model, color, or size when relevant.
+- A product can have multiple images if needed.
+- Product information should include at least a name, description, price, and active/inactive availability; images and variants are supported where relevant.
+- Only active/available products should be purchasable.
+- Product content must be manageable through the admin dashboard; routine changes should not require editing source code.
+
+## 5. Cart and Pricing
+
+- A customer can order multiple products and multiple variants in a single order.
+- Customers can increase/decrease quantities and remove cart items.
+- Show item subtotals, subtotal for the order, shipping fee once a destination is selected, and the final total.
+- The browser may display estimated totals, but the backend is the source of truth. On checkout, the backend must reload current product/variant prices and shipping rates from the database and recalculate all amounts.
+- Never trust totals, unit prices, shipping fees, or product names submitted by the browser.
+- Validate that quantities are positive integers and that products/variants are active and purchasable.
+
+## 6. Checkout and Delivery
+
+Checkout should collect the minimum information needed to contact the customer and deliver the order. Proposed fields:
+
+- Customer full name
+- Phone number in English (validate it in English and must have 11 digits)
+- Another optional phone number with the same validations
+- Egyptian governorate
+- City/area and detailed address
+- Optional order notes
+
+The exact required fields and validation rules can be refined before implementation. Do not collect unnecessary sensitive data.
+
+### Governorate shipping rates
+- The seller manages shipping fees by governorate in the admin dashboard.
+- The seller manually enters/updates fees based on the shipping company's rate information.
+- The backend must select the shipping fee from the database and calculate the final total.
+- The order must preserve a snapshot of the shipping fee and delivery destination as they were when the order was placed.
+
+## 7. Order Processing
+
+- Persist every accepted order and its line items in PostgreSQL.
+- Suggested initial statuses: `NEW`, `CONFIRMED`, `PREPARING`, `SHIPPED`, `DELIVERED`, `CANCELLED`.
+- The admin can view orders, inspect their details, and update status.
+- Store a snapshot of each ordered item's product name, selected variant/options, unit price, and quantity. Subsequent product edits or price changes must not alter historical orders.
+- Store the order subtotal, shipping fee, and final total as order-time values.
+- The admin needs enough information to manually copy shipment/customer details into the shipping provider's own system.
+- No shipping-provider API integration is planned for the first version.
+- Cancellation rules (including whether customers can cancel directly) are still to be decided. For the first version, admin status management is sufficient unless agreed otherwise.
+
+## 8. Payments and Notifications
+
+- No online payment gateway is currently planned.
+- Cash on delivery is a likely option but must be confirmed before implementation.
+- A messanger button or whatsApp button so users can contact if they need further information.
+- The admin dashboard is the initial place to review incoming orders.
+
+## 9. Admin Dashboard and Authentication
+
+The private dashboard should allow the seller to:
+
+- Sign in securely.
+- View orders and order details.
+- Change order status.
+- Create, edit, activate/deactivate, and manage products and variants.
+- Manage governorate shipping rates and destination availability.
+
+Security requirements:
+- Protect every admin-only frontend route and, critically, every admin-only backend endpoint.
+- Use Spring Security for backend authorization/authentication.
+- Never store plaintext passwords; store an appropriately strong password hash.
+- Do not provide public admin registration.
+- Keep secrets, database credentials, and signing keys in environment variables or the hosting provider's secret configuration, never committed to source control.
+- Validate input on the backend and return safe error responses without exposing stack traces or secrets.
+- Use HTTPS in production.
+
+The exact authentication mechanism (for example, secure cookie-based sessions or token-based authentication) must be chosen during backend design. Do not store sensitive credentials or long-lived tokens insecurely in browser storage.
+
+## 10. Suggested Data Model
+
+The final schema should be designed before implementing persistence. Suggested entities/tables:
+
+- `admin_users`
+- `products`
+- `product_variants` (only if product options need separate prices, SKUs, or availability)
+- `product_images` (if multiple images per product are supported)
+- `shipping_rates` (governorate, fee, enabled/available state)
+- `orders`
+- `order_items`
+
+Potential relationships:
+- A product can have many variants and images.
+- An order has many order items.
+- An order item references a product/variant where practical, but also stores immutable order-time snapshots of the name/options and unit price.
+- An order stores the delivery/contact details and order-time subtotal, shipping fee, and final total.
+
+Use database constraints and transactions where appropriate, especially when creating an order and its order items.
+
+## 11. Initial API Scope
+
+Exact paths and DTOs may change during design, but the API should cover these capabilities.
+
+### Public endpoints
+- List active products.
+- Get active product details and options/variants.
+- List available delivery governorates and their current shipping fees as needed by checkout.
+- Submit an order.
+
+### Admin endpoints
+- Admin sign-in/sign-out or session/token management, depending on the chosen authentication approach.
+- Create/update/activate/deactivate products, variants, and images.
+- View and manage shipping rates and destination availability.
+- List orders, get order details, and update order status.
+
+All admin endpoints must enforce authorization on the backend. The frontend hiding an admin button or page is not a security control.
+
+## 12. Error Handling and Validation
+
+- Validate request payloads on the backend.
+- Return clear, consistent error responses for invalid input, unavailable products, invalid quantities, and unavailable delivery destinations.
+- Handle missing records and unexpected errors safely.
+- Avoid duplicate orders caused by repeated clicks or network retries where practical; consider an idempotency strategy if needed.
+- Use database transactions for order creation so an order cannot be partially persisted.
+
+## 13. Deployment and Operations
+
+- Frontend is built for production and deployed as static assets.
+- Spring Boot runs as a backend service and connects to persistent PostgreSQL.
+- Configure the frontend API base URL through environment-specific configuration; do not hard-code local or production URLs throughout the codebase.
+- Configure CORS narrowly for the deployed frontend origin if frontend and backend use different origins.
+- Configure production environment variables and secrets outside the repository.
+- Use database migrations (for example, Flyway) rather than relying on automatic schema creation in production.
+- Set up backups and verify that they can be restored before real orders are accepted.
+- Log useful operational events without logging passwords, secrets, or unnecessary customer data.
+- Confirm hosting plan terms, commercial-use permissions, runtime support, persistent storage, database limits, and current pricing before launch.
+
+## 14. Acceptance Criteria for the MVP
+
+The MVP is ready for real customers only when:
+
+1. Customers can browse active products on mobile and desktop.
+2. Customers can select available variants and place multiple items in one order.
+3. The backend validates the order and recalculates product prices and shipping fees from the database.
+4. Checkout rejects inactive products, invalid quantities, and unavailable delivery destinations.
+5. Accepted orders and order items persist in PostgreSQL.
+6. Historical orders retain the prices, item descriptions/options, destination, and shipping fee from the time of ordering.
+7. The admin can securely sign in, manage products and shipping fees, view orders, and update order statuses.
+8. Unauthenticated users cannot call admin-only endpoints successfully.
+9. Production uses HTTPS, configured secrets, persistent storage, and a tested backup/restore process.
+10. The customer receives a clear confirmation after the order is successfully saved.
+
+## 15. Suggested Implementation Plan
+
+1. Create the repository structure and initialize React + Vite in `frontend/`.
+2. Build the responsive storefront with temporary mock product data.
+3. Implement product listing/details, variant selection, cart behavior, and checkout UI using mock data.
+4. Initialize the Spring Boot project in `backend/` and add a simple health endpoint.
+5. Design the PostgreSQL schema and migrations.
+6. Implement public product and shipping-rate APIs.
+7. Implement transactional order creation and order snapshots.
+8. Implement admin authentication and protected product/shipping/order management.
+9. Connect React to the API and handle loading, success, and error states.
+10. Test key flows and security rules, then deploy to the selected hosting providers.
+
+## 16. Open Decisions — Do Not Silently Assume
+
+Confirm these before the relevant feature is implemented:
+
+- Final visual identity: store name, logo, colors, typography, and product photography style.
+- Exact product attributes and whether variants can have different prices or stock.
+- Whether stock/inventory tracking is needed for the MVP.
+- Exact checkout fields and whether city/area is a free-text field or selected from a list.
+- Final list of Egyptian governorates and how delivery availability is represented.
+- Whether cash on delivery is the only payment method.
+- Whether customers may cancel an order, and under what conditions.
+- Authentication strategy for the admin dashboard.
+- Image upload/storage approach (managed object storage vs image URLs).
+- ORM and migration choices (for example, Spring Data JPA/Hibernate and Flyway).
+- Final hosting providers, plans, custom domain, and budget.
+- Whether a privacy policy/terms page is needed before launch.
+
+## 17. Instructions for AI Coding Agents
+
+Read `AGENTS.md` before making changes. Implement in small, reviewable steps. Do not generate the entire application at once. Preserve the agreed stack and requirements, explain important decisions, and ask before making decisions listed as open above. Keep frontend and backend concerns separate, validate all business-critical values on the server, and never claim a feature is complete without running the relevant checks.

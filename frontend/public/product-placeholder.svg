@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="صورة منتج مؤقتة">
+  <rect width="600" height="600" fill="#f3ece3"/>
+  <g fill="none" stroke="#d9c7b2" stroke-width="6" stroke-linecap="round">
+    <path d="M300 120c-70 60-110 130-110 190s40 120 110 170c70-50 110-110 110-170s-40-130-110-190z"/>
+    <path d="M300 140v330"/>
+  </g>
+  <text x="300" y="560" text-anchor="middle" font-family="'Cairo', sans-serif" font-size="34" fill="#a08b73">صورة المنتج (مؤقتة)</text>
+</svg>
