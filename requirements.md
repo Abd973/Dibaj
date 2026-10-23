@@ -87,6 +87,13 @@ The exact required fields and validation rules can be refined before implementat
 - The backend must select the shipping fee from the database and calculate the final total.
 - The order must preserve a snapshot of the shipping fee and delivery destination as they were when the order was placed.
 
+### Free-shipping promotion (giveaway)
+- The seller can configure a free-shipping minimum quantity (for example, buying 3 items makes shipping free). A value of `0` disables the promotion.
+- Because orders are single-product, the ordered quantity is compared against the threshold.
+- The backend applies the promotion when calculating the shipping fee; the browser value is never trusted.
+- The applied shipping fee (including a zero fee) is snapshotted on the order.
+- The threshold is stored in a seller-managed `store_settings` record and edited in the admin dashboard.
+
 ## 7. Order Processing
 
 - Persist every accepted order and its item in PostgreSQL.
@@ -135,6 +142,7 @@ The final schema should be designed before implementing persistence. Suggested e
 - `product_variants` (only if product options need separate prices, SKUs, or availability)
 - `product_images` (if multiple images per product are supported)
 - `shipping_rates` (governorate, fee, enabled/available state)
+- `store_settings` (seller-managed settings such as the free-shipping minimum quantity)
 - `orders`
 - `order_items`
 
@@ -198,6 +206,7 @@ The MVP is ready for real customers only when:
 8. Unauthenticated users cannot call admin-only endpoints successfully.
 9. Production uses HTTPS, configured secrets, persistent storage, and a tested backup/restore process.
 10. The customer receives a clear confirmation after the order is successfully saved.
+11. When the ordered quantity reaches the seller-configured free-shipping threshold, the shipping fee is zero and the order snapshot records that zero fee.
 
 ## 15. Suggested Implementation Plan
 
