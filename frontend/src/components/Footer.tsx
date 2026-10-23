@@ -9,11 +9,11 @@ export default function Footer() {
       <div className="container site-footer__inner">
         <div className="site-footer__brand">
           <img
-            src="/logo-placeholder.svg"
+            src="/logo.png"
             alt={store.nameAr}
             className="site-footer__logo"
-            width="160"
-            height="43"
+            width="36"
+            height="48"
           />
           <p className="site-footer__tagline">{store.tagline}</p>
         </div>

@@ -4,7 +4,7 @@
  */
 import type { Product } from '../types/product';
 
-const placeholderImage = '/product-placeholder.svg';
+const placeholderImage = '/scarfes-image.png';
 
 export const mockProducts: Product[] = [
   {

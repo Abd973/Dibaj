@@ -20,6 +20,8 @@
 }
 
 .site-header__logo {
-  height: 40px;
+  height: 48px;
   width: auto;
+  object-fit: contain;
+  border-radius: 6px;
 }
