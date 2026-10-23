@@ -2,7 +2,7 @@
 
 ## 1. Project Overview
 
-Build a custom-coded Arabic website, mobile-first e-commerce website for a small business selling scarves (شالات) in Egypt. Customers arrive at the storefront through links such as a Facebook ad's **Order Now** link, browse products, select options, add multiple items to a cart, and submit an order. The seller manages products, shipping rates, and orders through a private admin dashboard.
+Build a custom-coded Arabic, mobile-first landing page for a small business selling scarves (شالات) in Egypt. Customers arrive through links such as a Facebook ad's **Order Now** link, browse the listed products, select one product and its options, enter their delivery details, and submit a single-product order. The seller manages products, shipping rates, and orders through a private admin dashboard. There is no shopping cart in the first version: the storefront is one landing page where products and the order form live together.
 
 This is a custom application, not a ready-made store-builder implementation.
 
@@ -33,8 +33,9 @@ Hosting providers and paid plans are not final until current pricing, commercial
 ### Customer
 - Browse the storefront and product details.
 - Choose product options/variants where available.
-- Add multiple products or variants to a cart and change quantities.
-- Enter delivery/contact details and place an order.
+- Select a product and choose a quantity.
+- Fill in their delivery/contact details in the order form.
+- Submit the order.
 - See an order confirmation after successful submission.
 
 ### Admin / Seller
@@ -50,25 +51,26 @@ There is one protected admin account in the initial version. Public admin regist
 ## 4. Storefront and Product Catalog
 
 - The site must be responsive and designed mobile-first because customers may arrive from social-media ads.
-- Provide a home/product-listing page and product-detail view/page.
+- Provide a single mobile-first landing page that lists active products and lets the customer select one to order.
+- Selecting a product reveals the order form for that product on the same page (inline).
 - Products may have options such as model, color, or size when relevant.
 - A product can have multiple images if needed.
 - Product information should include at least a name, description, price, and active/inactive availability; images and variants are supported where relevant.
 - Only active/available products should be purchasable.
 - Product content must be manageable through the admin dashboard; routine changes should not require editing source code.
 
-## 5. Cart and Pricing
+## 5. Order and Pricing
 
-- A customer can order multiple products and multiple variants in a single order.
-- Customers can increase/decrease quantities and remove cart items.
-- Show item subtotals, subtotal for the order, shipping fee once a destination is selected, and the final total.
-- The browser may display estimated totals, but the backend is the source of truth. On checkout, the backend must reload current product/variant prices and shipping rates from the database and recalculate all amounts.
+- Each order is for a single product (optionally with a variant) and a quantity of at least 1.
+- The customer can increase or decrease the quantity before submitting.
+- Show the unit price, quantity, item subtotal, the shipping fee once a governorate is selected, and the final total.
+- The browser may display estimated totals, but the backend is the source of truth. On submit, the backend must reload the current product/variant price and shipping rate from the database and recalculate all amounts.
 - Never trust totals, unit prices, shipping fees, or product names submitted by the browser.
-- Validate that quantities are positive integers and that products/variants are active and purchasable.
+- Validate that the quantity is a positive integer and that the product/variant is active and purchasable.
 
-## 6. Checkout and Delivery
+## 6. Order Form and Delivery
 
-Checkout should collect the minimum information needed to contact the customer and deliver the order. Proposed fields:
+The inline order form collects the minimum information needed to contact the customer and deliver the order. Proposed fields:
 
 - Customer full name
 - Phone number in English (validate it in English and must have 11 digits)
@@ -87,7 +89,7 @@ The exact required fields and validation rules can be refined before implementat
 
 ## 7. Order Processing
 
-- Persist every accepted order and its line items in PostgreSQL.
+- Persist every accepted order and its item in PostgreSQL.
 - Suggested initial statuses: `NEW`, `CONFIRMED`, `PREPARING`, `SHIPPED`, `DELIVERED`, `CANCELLED`.
 - The admin can view orders, inspect their details, and update status.
 - Store a snapshot of each ordered item's product name, selected variant/options, unit price, and quantity. Subsequent product edits or price changes must not alter historical orders.
@@ -138,7 +140,7 @@ The final schema should be designed before implementing persistence. Suggested e
 
 Potential relationships:
 - A product can have many variants and images.
-- An order has many order items.
+- An order has one or more order items (a single item in the first version, but the schema keeps `order_items` so multi-item orders can be added later).
 - An order item references a product/variant where practical, but also stores immutable order-time snapshots of the name/options and unit price.
 - An order stores the delivery/contact details and order-time subtotal, shipping fee, and final total.
 
@@ -151,7 +153,7 @@ Exact paths and DTOs may change during design, but the API should cover these ca
 ### Public endpoints
 - List active products.
 - Get active product details and options/variants.
-- List available delivery governorates and their current shipping fees as needed by checkout.
+- List available delivery governorates and their current shipping fees as needed by the order form.
 - Submit an order.
 
 ### Admin endpoints
@@ -187,9 +189,9 @@ All admin endpoints must enforce authorization on the backend. The frontend hidi
 The MVP is ready for real customers only when:
 
 1. Customers can browse active products on mobile and desktop.
-2. Customers can select available variants and place multiple items in one order.
+2. Customers can select a product, its available variant, and a quantity, and submit an order.
 3. The backend validates the order and recalculates product prices and shipping fees from the database.
-4. Checkout rejects inactive products, invalid quantities, and unavailable delivery destinations.
+4. The order submission rejects inactive products, invalid quantities, and unavailable delivery destinations.
 5. Accepted orders and order items persist in PostgreSQL.
 6. Historical orders retain the prices, item descriptions/options, destination, and shipping fee from the time of ordering.
 7. The admin can securely sign in, manage products and shipping fees, view orders, and update order statuses.
@@ -201,7 +203,7 @@ The MVP is ready for real customers only when:
 
 1. Create the repository structure and initialize React + Vite in `frontend/`.
 2. Build the responsive storefront with temporary mock product data.
-3. Implement product listing/details, variant selection, cart behavior, and checkout UI using mock data.
+3. Implement the product listing, product selection, inline order form, and validation UI using mock data.
 4. Initialize the Spring Boot project in `backend/` and add a simple health endpoint.
 5. Design the PostgreSQL schema and migrations.
 6. Implement public product and shipping-rate APIs.
@@ -217,7 +219,7 @@ Confirm these before the relevant feature is implemented:
 - Final visual identity: store name, logo, colors, typography, and product photography style.
 - Exact product attributes and whether variants can have different prices or stock.
 - Whether stock/inventory tracking is needed for the MVP.
-- Exact checkout fields and whether city/area is a free-text field or selected from a list.
+- Exact order form fields and whether city/area is a free-text field or selected from a list.
 - Final list of Egyptian governorates and how delivery availability is represented.
 - Whether cash on delivery is the only payment method.
 - Whether customers may cancel an order, and under what conditions.
