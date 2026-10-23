@@ -1,10 +1,21 @@
+import { useEffect, useRef, useState } from 'react';
 import { mockProducts } from '../data/mockProducts';
 import ProductCard from '../components/ProductCard';
+import OrderForm from '../components/OrderForm';
 import { store } from '../config';
+import type { Product } from '../types/product';
 import './HomePage.css';
 
 export default function HomePage() {
   const products = mockProducts.filter((product) => product.isActive);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const orderRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (selectedProduct) {
+      orderRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [selectedProduct]);
 
   return (
     <div className="home">
@@ -25,7 +36,12 @@ export default function HomePage() {
         ) : (
           <div className="home-catalog__grid">
             {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard
+                key={product.id}
+                product={product}
+                selected={selectedProduct?.id === product.id}
+                onSelect={setSelectedProduct}
+              />
             ))}
           </div>
         )}
@@ -34,6 +50,17 @@ export default function HomePage() {
           * بيانات تجريبية مؤقتة للعرض فقط، وسيتم استبدالها ببيانات المتجر الحقيقية.
         </p>
       </section>
+
+      {selectedProduct && (
+        <section ref={orderRef} className="home-order" aria-labelledby="order-title">
+          <div className="container">
+            <h2 id="order-title" className="home-order__title">
+              إتمام الطلب
+            </h2>
+            <OrderForm key={selectedProduct.id} product={selectedProduct} />
+          </div>
+        </section>
+      )}
     </div>
   );
 }

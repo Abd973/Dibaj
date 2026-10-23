@@ -1,9 +1,16 @@
 .product-card {
+  display: flex;
+  flex-direction: column;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
+}
+
+.product-card--selected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-soft);
 }
 
 .product-card__media {
@@ -18,16 +25,25 @@
 }
 
 .product-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   padding: var(--space-4);
+  flex: 1;
 }
 
 .product-card__name {
-  font-size: 18px;
+  font-size: 17px;
 }
 
 .product-card__price {
-  margin-top: var(--space-2);
   color: var(--color-primary);
   font-weight: 700;
-  font-size: 17px;
+  font-size: 16px;
+}
+
+.product-card__cta {
+  margin-top: auto;
+  padding-block: 10px;
+  font-size: 15px;
 }
