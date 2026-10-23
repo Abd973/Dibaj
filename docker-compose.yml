@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: dibaj-db
+    environment:
+      POSTGRES_DB: dibaj
+      POSTGRES_USER: dibaj
+      POSTGRES_PASSWORD: dibaj
+    ports:
+      - "5432:5432"
+    volumes:
+      - dibaj-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dibaj -d dibaj"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  dibaj-db-data:
