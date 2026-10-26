@@ -1,0 +1,10 @@
+# IDE / editor state
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
+
+# Python bytecode from backend helper scripts
+__pycache__/
+*.pyc

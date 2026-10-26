@@ -4,17 +4,17 @@ export interface ProductImage {
 }
 
 export interface ProductVariant {
-  id: string;
+  id: number;
   name: string;
 }
 
 export interface Product {
-  id: string;
+  id: number;
   name: string;
   description: string;
   /** Unit price in EGP. */
   price: number;
   images: ProductImage[];
-  variants?: ProductVariant[];
+  variants: ProductVariant[];
   isActive: boolean;
 }

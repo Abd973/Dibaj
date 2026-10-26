@@ -1,12 +1,15 @@
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Product } from '../types/product';
+import type { ShippingRate } from '../types/order';
 import { formatPrice } from '../lib/format';
-import { governorates } from '../data/governorates';
+import { api, ApiError, resolveImageUrl } from '../lib/api';
 import './OrderForm.css';
 
 interface OrderFormProps {
   product: Product;
+  rates: ShippingRate[];
+  freeShippingMinItems: number;
 }
 
 interface OrderFormValues {
@@ -25,9 +28,22 @@ type OrderFormErrors = Partial<Record<keyof OrderFormValues, string>>;
 
 const PHONE_PATTERN = /^\d{11}$/;
 
+/** Maps backend field-error names onto the form's own field names. */
+const SERVER_FIELD_MAP: Record<string, keyof OrderFormValues> = {
+  variantId: 'variantId',
+  quantity: 'quantity',
+  customerName: 'name',
+  customerPhone: 'phone',
+  customerPhoneAlt: 'phoneAlt',
+  governorate: 'governorate',
+  city: 'city',
+  deliveryAddress: 'address',
+  notes: 'notes',
+};
+
 function initialValues(product: Product): OrderFormValues {
   return {
-    variantId: product.variants?.[0]?.id ?? '',
+    variantId: product.variants.length > 0 ? String(product.variants[0].id) : '',
     quantity: '1',
     name: '',
     phone: '',
@@ -45,13 +61,13 @@ function validate(values: OrderFormValues, product: Product): OrderFormErrors {
   if (values.name.trim().length < 3) {
     errors.name = 'يرجى إدخال الاسم بالكامل.';
   }
-  if (!PHONE_PATTERN.test(values.phone)) {
+  if (!PHONE_PATTERN.test(values.phone.trim())) {
     errors.phone = 'رقم الهاتف يجب أن يكون 11 رقمًا بالأرقام الإنجليزية.';
   }
-  if (values.phoneAlt.trim() && !PHONE_PATTERN.test(values.phoneAlt)) {
+  if (values.phoneAlt.trim() && !PHONE_PATTERN.test(values.phoneAlt.trim())) {
     errors.phoneAlt = 'رقم الهاتف الإضافي يجب أن يكون 11 رقمًا.';
   }
-  if (product.variants?.length && !values.variantId) {
+  if (product.variants.length > 0 && !values.variantId) {
     errors.variantId = 'يرجى اختيار اللون.';
   }
   if (!values.governorate) {
@@ -72,27 +88,101 @@ function validate(values: OrderFormValues, product: Product): OrderFormErrors {
   return errors;
 }
 
-export default function OrderForm({ product }: OrderFormProps) {
+export default function OrderForm({ product, rates, freeShippingMinItems }: OrderFormProps) {
   const [values, setValues] = useState<OrderFormValues>(() => initialValues(product));
   const [errors, setErrors] = useState<OrderFormErrors>({});
-  const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [orderReference, setOrderReference] = useState<string | null>(null);
   const formId = useId();
 
   const image = product.images[0];
   const quantity = Math.max(1, Number(values.quantity) || 1);
   const subtotal = product.price * quantity;
 
+  const selectedRate = rates.find((rate) => rate.governorate === values.governorate);
+  const freeShipping = freeShippingMinItems > 0 && quantity >= freeShippingMinItems;
+  const shippingFee = selectedRate ? (freeShipping ? 0 : selectedRate.fee) : null;
+  const total = subtotal + (shippingFee ?? 0);
+
   function update(key: keyof OrderFormValues, value: string) {
     setValues((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined }));
-    setSubmitted(false);
   }
 
-  function handleSubmit(event: FormEvent) {
+  function setQuantity(next: number) {
+    update('quantity', String(Math.max(1, next)));
+  }
+
+  function resetForm() {
+    setValues(initialValues(product));
+    setErrors({});
+    setSubmitError(null);
+    setOrderReference(null);
+  }
+
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (submitting) {
+      return;
+    }
+
     const nextErrors = validate(values, product);
     setErrors(nextErrors);
-    setSubmitted(Object.keys(nextErrors).length === 0);
+    setSubmitError(null);
+    if (Object.keys(nextErrors).length > 0) {
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const confirmation = await api.placeOrder({
+        productId: product.id,
+        variantId: product.variants.length > 0 ? Number(values.variantId) : null,
+        quantity,
+        customerName: values.name.trim(),
+        customerPhone: values.phone.trim(),
+        customerPhoneAlt: values.phoneAlt.trim() || null,
+        governorate: values.governorate,
+        city: values.city.trim(),
+        deliveryAddress: values.address.trim(),
+        notes: values.notes.trim() || null,
+      });
+      setOrderReference(confirmation.orderReference);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        const serverErrors: OrderFormErrors = {};
+        for (const [field, message] of Object.entries(error.fields)) {
+          const formField = SERVER_FIELD_MAP[field];
+          if (formField) {
+            serverErrors[formField] = message;
+          }
+        }
+        setErrors(serverErrors);
+        setSubmitError(error.message);
+      } else {
+        setSubmitError('تعذر إرسال الطلب. يرجى المحاولة مرة أخرى.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (orderReference) {
+    return (
+      <div className="order-form">
+        <div className="order-form__success" role="status">
+          <h3 className="order-form__success-title">تم استلام طلبك</h3>
+          <p>
+            رقم الطلب: <strong dir="ltr">{orderReference}</strong>
+          </p>
+          <p>سنتواصل معك في أقرب وقت لتأكيد الطلب وتفاصيل التوصيل.</p>
+          <button type="button" className="btn btn--outline" onClick={resetForm}>
+            طلب منتج آخر
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -100,7 +190,7 @@ export default function OrderForm({ product }: OrderFormProps) {
       <div className="order-form__summary">
         <img
           className="order-form__thumb"
-          src={image?.url ?? '/product-placeholder.svg'}
+          src={image ? resolveImageUrl(image.url) : '/product-placeholder.svg'}
           alt={image?.alt ?? product.name}
         />
         <div>
@@ -110,7 +200,7 @@ export default function OrderForm({ product }: OrderFormProps) {
       </div>
 
       <form className="order-form__fields" onSubmit={handleSubmit} noValidate>
-        {product.variants && product.variants.length > 0 && (
+        {product.variants.length > 0 && (
           <div className="field">
             <span className="field__label">اللون</span>
             <div className="field__chips">
@@ -120,10 +210,10 @@ export default function OrderForm({ product }: OrderFormProps) {
                   type="button"
                   className={
                     'variant-chip' +
-                    (values.variantId === variant.id ? ' variant-chip--active' : '')
+                    (values.variantId === String(variant.id) ? ' variant-chip--active' : '')
                   }
-                  aria-pressed={values.variantId === variant.id}
-                  onClick={() => update('variantId', variant.id)}
+                  aria-pressed={values.variantId === String(variant.id)}
+                  onClick={() => update('variantId', String(variant.id))}
                 >
                   {variant.name}
                 </button>
@@ -138,21 +228,41 @@ export default function OrderForm({ product }: OrderFormProps) {
         )}
 
         <div className="field">
-          <label className="field__label" htmlFor={`${formId}-quantity`}>
+          <span className="field__label" id={`${formId}-quantity-label`}>
             الكمية
-          </label>
-          <input
-            id={`${formId}-quantity`}
-            className="field__input field__input--short"
-            type="number"
-            inputMode="numeric"
-            min="1"
-            step="1"
-            dir="ltr"
-            value={values.quantity}
-            aria-invalid={Boolean(errors.quantity)}
-            onChange={(event) => update('quantity', event.target.value)}
-          />
+          </span>
+          <div className="quantity-stepper" role="group" aria-labelledby={`${formId}-quantity-label`}>
+            <button
+              type="button"
+              className="quantity-stepper__btn"
+              aria-label="تقليل الكمية"
+              onClick={() => setQuantity(quantity - 1)}
+              disabled={quantity <= 1}
+            >
+              −
+            </button>
+            <input
+              id={`${formId}-quantity`}
+              className="field__input quantity-stepper__input"
+              type="number"
+              inputMode="numeric"
+              min="1"
+              step="1"
+              dir="ltr"
+              value={values.quantity}
+              aria-label="الكمية"
+              aria-invalid={Boolean(errors.quantity)}
+              onChange={(event) => update('quantity', event.target.value)}
+            />
+            <button
+              type="button"
+              className="quantity-stepper__btn"
+              aria-label="زيادة الكمية"
+              onClick={() => setQuantity(quantity + 1)}
+            >
+              +
+            </button>
+          </div>
           {errors.quantity && (
             <p className="field__error" role="alert">
               {errors.quantity}
@@ -242,9 +352,9 @@ export default function OrderForm({ product }: OrderFormProps) {
             onChange={(event) => update('governorate', event.target.value)}
           >
             <option value="">اختر المحافظة</option>
-            {governorates.map((governorate) => (
-              <option key={governorate} value={governorate}>
-                {governorate}
+            {rates.map((rate) => (
+              <option key={rate.id} value={rate.governorate}>
+                {rate.governorate} — {formatPrice(rate.fee)}
               </option>
             ))}
           </select>
@@ -313,21 +423,39 @@ export default function OrderForm({ product }: OrderFormProps) {
             <span>سعر المنتج × {quantity}</span>
             <span>{formatPrice(subtotal)}</span>
           </div>
+          <div className="order-form__total-row">
+            <span>الشحن</span>
+            <span>
+              {selectedRate
+                ? freeShipping
+                  ? 'مجاني'
+                  : formatPrice(selectedRate.fee)
+                : 'يُحدد حسب المحافظة'}
+            </span>
+          </div>
+          <div className="order-form__total-row order-form__total-row--grand">
+            <span>الإجمالي</span>
+            <span>{selectedRate ? formatPrice(total) : formatPrice(subtotal)}</span>
+          </div>
+          {freeShipping && (
+            <p className="order-form__shipping-note">
+              شحن مجاني عند طلب {freeShippingMinItems} قطع أو أكثر.
+            </p>
+          )}
           <p className="order-form__shipping-note">
-            تُضاف تكلفة الشحن حسب المحافظة عند تأكيد الطلب.
+            تُحسب الأسعار والشحن مرة أخرى على الخادم قبل تأكيد الطلب.
           </p>
         </div>
 
-        <button type="submit" className="btn btn--primary btn--block">
-          إرسال الطلب
-        </button>
-
-        {submitted && (
-          <p className="order-form__notice" role="status">
-            تم التحقق من البيانات. سيتم ربط الطلب بقاعدة البيانات وحفظه في الخطوة
-            التالية.
+        {submitError && (
+          <p className="field__error" role="alert">
+            {submitError}
           </p>
         )}
+
+        <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
+          {submitting ? 'جارٍ إرسال الطلب…' : 'إرسال الطلب'}
+        </button>
       </form>
     </div>
   );

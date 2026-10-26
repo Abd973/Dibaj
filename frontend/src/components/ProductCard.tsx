@@ -1,5 +1,6 @@
 import type { Product } from '../types/product';
 import { formatPrice } from '../lib/format';
+import { resolveImageUrl } from '../lib/api';
 import './ProductCard.css';
 
 interface ProductCardProps {
@@ -15,7 +16,7 @@ export default function ProductCard({ product, selected, onSelect }: ProductCard
     <article className={'product-card' + (selected ? ' product-card--selected' : '')}>
       <div className="product-card__media">
         <img
-          src={image?.url ?? '/product-placeholder.svg'}
+          src={image ? resolveImageUrl(image.url) : '/product-placeholder.svg'}
           alt={image?.alt ?? product.name}
           loading="lazy"
         />

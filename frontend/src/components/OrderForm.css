@@ -39,51 +39,10 @@
   border-radius: var(--radius);
 }
 
-.field {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.field__label {
-  font-weight: 600;
-  font-size: 15px;
-}
-
-.field__input {
-  width: 100%;
-  padding: 11px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: var(--font-body);
-  font-size: 16px;
-  line-height: 1.4;
-}
-
-.field__input:focus-visible {
-  border-color: var(--color-primary);
-  outline: 2px solid var(--color-primary-soft);
-  outline-offset: 0;
-}
-
-.field__input[aria-invalid='true'] {
-  border-color: var(--color-danger);
-}
-
-.field__input--short {
-  max-width: 120px;
-}
-
 .field__chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.field__error {
-  color: var(--color-danger);
-  font-size: 14px;
 }
 
 .variant-chip {
@@ -125,13 +84,61 @@
   color: var(--color-muted);
 }
 
-.order-form__notice {
-  padding: var(--space-3);
+.order-form__total-row--grand {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid rgba(123, 45, 59, 0.25);
+  font-size: 18px;
+}
+
+.quantity-stepper {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+  max-width: 200px;
+}
+
+.quantity-stepper__btn {
+  width: 44px;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: #e8f5ee;
-  color: var(--color-success);
-  font-size: 14px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.quantity-stepper__btn:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.quantity-stepper__input {
   text-align: center;
+  max-width: 88px;
+}
+
+.order-form__success {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-5);
+  background: #e8f5ee;
+  border: 1px solid #b9dcc8;
+  border-radius: var(--radius);
+  color: var(--color-success);
+  text-align: start;
+}
+
+.order-form__success-title {
+  color: var(--color-success);
+  font-size: 20px;
+}
+
+.btn:disabled {
+  opacity: 0.7;
+  cursor: progress;
 }
 
 @media (min-width: 640px) {
