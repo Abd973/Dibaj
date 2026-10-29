@@ -94,6 +94,7 @@ export function resolveImageUrl(url: string): string {
 export const api = {
   // --- Storefront ---
   getProducts: () => request<Product[]>('/api/products'),
+  getProduct: (id: number) => request<Product>(`/api/products/${id}`),
   getShippingRates: () => request<ShippingRate[]>('/api/shipping-rates'),
   getFreeShippingThreshold: () =>
     request<{ minItems: number }>('/api/store-settings/free-shipping-threshold'),
