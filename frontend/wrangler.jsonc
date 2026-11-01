@@ -1,0 +1,13 @@
+{
+  // Deployed to Cloudflare as a Worker with static assets.
+  //
+  // `npx wrangler deploy` uploads only `assets.directory`. Without this file
+  // Cloudflare falls back to serving the project directory as-is, which ships
+  // `index.html` pointing at `/src/main.tsx` — TypeScript no browser can run —
+  // and the site renders as a blank page with no CSS.
+  "name": "dibaj",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+  },
+}
