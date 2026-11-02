@@ -1,15 +1,17 @@
 import { useState } from 'react';
+import CitiesPanel from './CitiesPanel';
 import OrdersPanel from './OrdersPanel';
 import ProductsPanel from './ProductsPanel';
 import ShippingPanel from './ShippingPanel';
 import SettingsPanel from './SettingsPanel';
 
-type TabId = 'orders' | 'products' | 'shipping' | 'settings';
+type TabId = 'orders' | 'products' | 'shipping' | 'cities' | 'settings';
 
 const tabs: { id: TabId; label: string }[] = [
   { id: 'orders', label: 'الطلبات' },
   { id: 'products', label: 'المنتجات' },
   { id: 'shipping', label: 'الشحن' },
+  { id: 'cities', label: 'المدن' },
   { id: 'settings', label: 'الإعدادات' },
 ];
 
@@ -41,6 +43,7 @@ export default function AdminDashboard({ username }: AdminDashboardProps) {
       {tab === 'orders' && <OrdersPanel />}
       {tab === 'products' && <ProductsPanel />}
       {tab === 'shipping' && <ShippingPanel />}
+      {tab === 'cities' && <CitiesPanel />}
       {tab === 'settings' && <SettingsPanel />}
     </>
   );

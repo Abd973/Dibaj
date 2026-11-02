@@ -14,6 +14,15 @@ export interface ShippingRate {
   isEnabled: boolean;
 }
 
+/**
+ * A selectable delivery city (مركز/مدينة) under a governorate.
+ * Reference data only — the shipping fee always comes from the governorate.
+ */
+export interface City {
+  id: number;
+  name: string;
+}
+
 export interface OrderSummary {
   id: number;
   orderReference: string;

@@ -1,5 +1,6 @@
 import type { Product } from '../types/product';
 import type {
+  City,
   OrderConfirmation,
   OrderDetail,
   OrderStatus,
@@ -7,7 +8,12 @@ import type {
   PlaceOrderPayload,
   ShippingRate,
 } from '../types/order';
-import type { AdminProduct, ProductWritePayload, VariantWritePayload } from '../types/admin';
+import type {
+  AdminCity,
+  AdminProduct,
+  ProductWritePayload,
+  VariantWritePayload,
+} from '../types/admin';
 
 /**
  * Base URL of the Spring Boot API. Vite exposes only `VITE_`-prefixed variables
@@ -96,6 +102,9 @@ export const api = {
   getProducts: () => request<Product[]>('/api/products'),
   getProduct: (id: number) => request<Product>(`/api/products/${id}`),
   getShippingRates: () => request<ShippingRate[]>('/api/shipping-rates'),
+  /** Cities of one governorate; fetched only after the customer picks it. */
+  getCities: (governorate: string) =>
+    request<City[]>(`/api/cities?governorate=${encodeURIComponent(governorate)}`),
   getFreeShippingThreshold: () =>
     request<{ minItems: number }>('/api/store-settings/free-shipping-threshold'),
   placeOrder: (payload: PlaceOrderPayload) =>
@@ -155,6 +164,20 @@ export const api = {
       method: 'PUT',
       ...jsonBody({ fee, isEnabled }),
     }),
+  // --- Admin delivery cities (reference list; shipping fees stay per governorate) ---
+  listAdminCities: (governorate: string) =>
+    request<AdminCity[]>(`/api/admin/cities?governorate=${encodeURIComponent(governorate)}`),
+  createCity: (governorate: string, name: string) =>
+    request<AdminCity>('/api/admin/cities', { method: 'POST', ...jsonBody({ governorate, name }) }),
+  updateCity: (id: number, name: string, isEnabled: boolean) =>
+    request<AdminCity>(`/api/admin/cities/${id}`, {
+      method: 'PUT',
+      ...jsonBody({ name, isEnabled }),
+    }),
+  moveCity: (id: number, direction: 'up' | 'down') =>
+    request<void>(`/api/admin/cities/${id}/move`, { method: 'PUT', ...jsonBody({ direction }) }),
+  deleteCity: (id: number) =>
+    request<void>(`/api/admin/cities/${id}`, { method: 'DELETE' }),
   updateFreeShippingThreshold: (minItems: number) =>
     request<void>('/api/admin/store-settings/free-shipping-threshold', {
       method: 'PUT',
