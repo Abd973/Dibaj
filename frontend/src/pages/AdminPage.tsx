@@ -8,7 +8,7 @@ import './AdminPage.css';
 type Session =
   | { status: 'checking' }
   | { status: 'anonymous' }
-  | { status: 'authenticated'; username: string };
+  | { status: 'authenticated'; email: string };
 
 export default function AdminPage() {
   const [session, setSession] = useState<Session>({ status: 'checking' });
@@ -20,7 +20,7 @@ export default function AdminPage() {
       .me()
       .then((me) => {
         if (!cancelled) {
-          setSession({ status: 'authenticated', username: me.username });
+          setSession({ status: 'authenticated', email: me.email });
         }
       })
       .catch(() => {
@@ -72,12 +72,12 @@ export default function AdminPage() {
 
         {session.status === 'anonymous' && (
           <AdminLogin
-            onSuccess={(username) => setSession({ status: 'authenticated', username })}
+            onSuccess={(email) => setSession({ status: 'authenticated', email })}
           />
         )}
 
         {session.status === 'authenticated' && (
-          <AdminDashboard username={session.username} />
+          <AdminDashboard email={session.email} />
         )}
       </main>
     </div>

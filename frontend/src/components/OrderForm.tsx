@@ -1,7 +1,7 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Product } from '../types/product';
-import type { ShippingRate } from '../types/order';
+import type { City, ShippingRate } from '../types/order';
 import { formatPrice } from '../lib/format';
 import { api, ApiError, resolveImageUrl } from '../lib/api';
 import './OrderForm.css';
@@ -20,6 +20,8 @@ interface OrderFormValues {
   phoneAlt: string;
   governorate: string;
   city: string;
+  /** Typed by the customer after choosing "غير ذلك" in the city select. */
+  cityOther: string;
   address: string;
   notes: string;
 }
@@ -27,6 +29,9 @@ interface OrderFormValues {
 type OrderFormErrors = Partial<Record<keyof OrderFormValues, string>>;
 
 const PHONE_PATTERN = /^\d{11}$/;
+
+/** Select value for "my city is not in the list": the customer then types it. */
+const OTHER_CITY = '__other__';
 
 /** Maps backend field-error names onto the form's own field names. */
 const SERVER_FIELD_MAP: Record<string, keyof OrderFormValues> = {
@@ -50,6 +55,7 @@ function initialValues(product: Product): OrderFormValues {
     phoneAlt: '',
     governorate: '',
     city: '',
+    cityOther: '',
     address: '',
     notes: '',
   };
@@ -73,8 +79,10 @@ function validate(values: OrderFormValues, product: Product): OrderFormErrors {
   if (!values.governorate) {
     errors.governorate = 'يرجى اختيار المحافظة.';
   }
-  if (!values.city.trim()) {
-    errors.city = 'يرجى إدخال المدينة/المنطقة.';
+  if (!values.city) {
+    errors.city = 'يرجى اختيار المدينة/المركز.';
+  } else if (values.city === OTHER_CITY && values.cityOther.trim().length < 2) {
+    errors.city = 'يرجى كتابة اسم المدينة أو المركز.';
   }
   if (values.address.trim().length < 5) {
     errors.address = 'يرجى إدخال العنوان بالتفصيل.';
@@ -94,7 +102,40 @@ export default function OrderForm({ product, rates, freeShippingMinItems }: Orde
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [orderReference, setOrderReference] = useState<string | null>(null);
+  const [cities, setCities] = useState<City[]>([]);
+  const [citiesState, setCitiesState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const formId = useId();
+
+  // Cities are fetched per governorate instead of shipping every list up front.
+  // A failure is not fatal: the select still offers "غير ذلك" with free text.
+  useEffect(() => {
+    if (!values.governorate) {
+      setCities([]);
+      setCitiesState('idle');
+      return;
+    }
+
+    let cancelled = false;
+    setCitiesState('loading');
+    api
+      .getCities(values.governorate)
+      .then((list) => {
+        if (!cancelled) {
+          setCities(list);
+          setCitiesState('ready');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCities([]);
+          setCitiesState('error');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [values.governorate]);
 
   const image = product.images[0];
   const quantity = Math.max(1, Number(values.quantity) || 1);
@@ -112,6 +153,22 @@ export default function OrderForm({ product, rates, freeShippingMinItems }: Orde
 
   function setQuantity(next: number) {
     update('quantity', String(Math.max(1, next)));
+  }
+
+  /** Changing the governorate invalidates the chosen city. */
+  function changeGovernorate(governorate: string) {
+    setValues((prev) => ({ ...prev, governorate, city: '', cityOther: '' }));
+    setErrors((prev) => ({ ...prev, governorate: undefined, city: undefined }));
+  }
+
+  function changeCity(city: string) {
+    setValues((prev) => ({ ...prev, city, cityOther: city === OTHER_CITY ? prev.cityOther : '' }));
+    setErrors((prev) => ({ ...prev, city: undefined }));
+  }
+
+  function changeCityOther(cityOther: string) {
+    setValues((prev) => ({ ...prev, cityOther }));
+    setErrors((prev) => ({ ...prev, city: undefined }));
   }
 
   function resetForm() {
@@ -144,7 +201,7 @@ export default function OrderForm({ product, rates, freeShippingMinItems }: Orde
         customerPhone: values.phone.trim(),
         customerPhoneAlt: values.phoneAlt.trim() || null,
         governorate: values.governorate,
-        city: values.city.trim(),
+        city: values.city === OTHER_CITY ? values.cityOther.trim() : values.city,
         deliveryAddress: values.address.trim(),
         notes: values.notes.trim() || null,
       });
@@ -349,7 +406,7 @@ export default function OrderForm({ product, rates, freeShippingMinItems }: Orde
             className="field__input"
             value={values.governorate}
             aria-invalid={Boolean(errors.governorate)}
-            onChange={(event) => update('governorate', event.target.value)}
+            onChange={(event) => changeGovernorate(event.target.value)}
           >
             <option value="">اختر المحافظة</option>
             {rates.map((rate) => (
@@ -367,17 +424,55 @@ export default function OrderForm({ product, rates, freeShippingMinItems }: Orde
 
         <div className="field">
           <label className="field__label" htmlFor={`${formId}-city`}>
-            المدينة / المنطقة
+            المدينة / المركز
           </label>
-          <input
+          <select
             id={`${formId}-city`}
             className="field__input"
-            type="text"
-            autoComplete="address-level2"
             value={values.city}
+            disabled={!values.governorate || citiesState === 'loading'}
             aria-invalid={Boolean(errors.city)}
-            onChange={(event) => update('city', event.target.value)}
-          />
+            onChange={(event) => changeCity(event.target.value)}
+          >
+            <option value="">
+              {!values.governorate
+                ? 'اختر المحافظة أولًا'
+                : citiesState === 'loading'
+                  ? 'جارٍ تحميل المدن…'
+                  : 'اختر المدينة / المركز'}
+            </option>
+            {cities.map((city) => (
+              <option key={city.id} value={city.name}>
+                {city.name}
+              </option>
+            ))}
+            {values.governorate && citiesState !== 'loading' && (
+              <option value={OTHER_CITY}>غير ذلك — اكتب اسم المدينة</option>
+            )}
+          </select>
+          {citiesState === 'error' && (
+            <p className="field__hint">
+              تعذر تحميل قائمة المدن. اختر «غير ذلك» واكتب اسم مدينتك، أو أعد تحميل الصفحة.
+            </p>
+          )}
+          {citiesState === 'ready' && cities.length === 0 && (
+            <p className="field__hint">
+              لا توجد مدن مسجلة لهذه المحافظة بعد — اختر «غير ذلك» واكتب اسم مدينتك.
+            </p>
+          )}
+          {values.city === OTHER_CITY && (
+            <input
+              id={`${formId}-city-other`}
+              className="field__input"
+              type="text"
+              autoComplete="address-level2"
+              placeholder="اسم المدينة أو المركز"
+              aria-label="اسم المدينة أو المركز"
+              value={values.cityOther}
+              aria-invalid={Boolean(errors.city)}
+              onChange={(event) => changeCityOther(event.target.value)}
+            />
+          )}
           {errors.city && (
             <p className="field__error" role="alert">
               {errors.city}

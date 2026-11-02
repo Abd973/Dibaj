@@ -8,3 +8,6 @@
 # Python bytecode from backend helper scripts
 __pycache__/
 *.pyc
+
+# Supabase CLI installed at the repository root
+node_modules/

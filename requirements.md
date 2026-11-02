@@ -9,10 +9,12 @@ This is a custom application, not a ready-made store-builder implementation.
 ## 2. Agreed Technology Stack
 
 - **Frontend:** React + Vite.
-- **Backend:** Java + Spring Boot, exposing a REST API.
-- **Database:** PostgreSQL.
-- **Frontend hosting (planned):** Vercel or another static hosting provider whose plan permits the site's commercial use.
-- **Backend and database hosting (planned):** Railway or another provider that supports a continuously running Spring Boot service and persistent PostgreSQL.
+- **Backend:** Supabase Edge Functions (Deno/TypeScript), exposing a REST API. All business logic lives here.
+- **Database:** Supabase Postgres (PostgreSQL 17).
+- **Authentication:** Supabase Auth, used only by the seller's admin account.
+- **Product photos:** Supabase Storage.
+- **Frontend hosting:** Vercel — root directory `frontend`, build `npm ci && npm run build`, output `dist`, with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` supplied as build environment variables.
+- **Backend, database, auth and storage hosting:** one Supabase project, with functions, migrations and configuration versioned in `supabase/` and applied with the Supabase CLI.
 - **Repository layout:** Keep frontend and backend in separate directories in one repository.
 
 Suggested initial layout:
@@ -20,13 +22,13 @@ Suggested initial layout:
 ```text
 scarf-store/
 ├── frontend/          # React + Vite
-├── backend/           # Spring Boot application
+├── supabase/          # Edge Functions, SQL migrations, CLI config
 ├── requirements.md
 ├── AGENTS.md
-└── README.md           # Add during project setup
+└── README.md
 ```
 
-Hosting providers and paid plans are not final until current pricing, commercial-use terms, runtime support, and database persistence are checked before deployment.
+Plan terms and current pricing still need checking before launch: the Supabase Free plan pauses a project after a week without activity, which a live store cannot tolerate.
 
 ## 3. User Types
 
@@ -77,9 +79,18 @@ The inline order form collects the minimum information needed to contact the cus
 - Customer full name
 - Phone number in English (validate it in English and must have 11 digits)
 - Another optional phone number with the same validations
-- Egyptian governorate
-- City/area and detailed address
+- Egyptian governorate (select)
+- City/center (select, مراكز ومدن)
+- Detailed address (free text)
 - Optional order notes
+
+Delivery destination has three levels: governorate → city → detailed address. The governorate is chosen from the enabled shipping rates; the city comes from a seller-managed reference list that is independent of pricing, with a "غير ذلك" option that opens a free-text box so a customer whose city is missing can still order. The detailed address always stays free text.
+
+### Cities list
+- `cities` holds the selectable مراكز ومدن per governorate and is seeded with a starter list for all 27 governorates.
+- It is deliberately not linked to `shipping_rates`: fees are a property of the governorate, and editing a city must never change a price.
+- The public `GET /api/cities?governorate=...` returns only enabled cities of one governorate, fetched after the customer picks it.
+- A city the seller has not added yet is not a blocker: "غير ذلك" stores the typed name on the order, which lets the seller spot missing entries.
 
 The exact required fields and validation rules can be refined before implementation. Do not collect unnecessary sensitive data.
 
@@ -123,17 +134,19 @@ The private dashboard should allow the seller to:
 - Change order status.
 - Create, edit, activate/deactivate, and manage products and variants.
 - Manage governorate shipping rates and destination availability.
+- Manage the delivery-city list of each governorate (add, rename, show/hide, reorder, delete). This is reference data only and never changes a shipping fee.
 
 Security requirements:
-- Protect every admin-only frontend route and, critically, every admin-only backend endpoint.
-- Use Spring Security for backend authorization/authentication.
-- Never store plaintext passwords; store an appropriately strong password hash.
+- Protect every admin-only frontend route and, critically, every Edge Function behind admin authorization.
+- Use Supabase Auth for the seller account. Every admin function verifies the caller's JWT and rejects anyone who is not the admin user; the browser only ever holds the public anon key.
+- Enable Row Level Security on every table, so the anon key cannot read orders or write catalog data directly.
+- Never store plaintext passwords; passwords are hashed by Supabase Auth and never handled by this application.
 - Do not provide public admin registration.
 - Keep secrets, database credentials, and signing keys in environment variables or the hosting provider's secret configuration, never committed to source control.
 - Validate input on the backend and return safe error responses without exposing stack traces or secrets.
 - Use HTTPS in production.
 
-The exact authentication mechanism (for example, secure cookie-based sessions or token-based authentication) must be chosen during backend design. Do not store sensitive credentials or long-lived tokens insecurely in browser storage.
+Decided: Supabase Auth issues the admin session as a JWT held by the Supabase client, which persists it in browser storage by design. The functions re-verify that JWT on every request, so hiding frontend routes remains a usability measure rather than the security boundary.
 
 ## 10. Suggested Data Model
 
@@ -144,6 +157,7 @@ The final schema should be designed before implementing persistence. Suggested e
 - `product_variants` (only if product options need separate prices, SKUs, or availability)
 - `product_images` (if multiple images per product are supported)
 - `shipping_rates` (governorate, fee, enabled/available state)
+- `cities` (governorate reference, city/center name, display order, visible state) — independent of `shipping_rates`
 - `store_settings` (seller-managed settings such as the free-shipping minimum quantity)
 - `orders`
 - `order_items`
@@ -164,12 +178,14 @@ Exact paths and DTOs may change during design, but the API should cover these ca
 - List active products.
 - Get active product details and options/variants.
 - List available delivery governorates and their current shipping fees as needed by the order form.
+- List the enabled cities of one governorate for the order form (`GET /api/cities?governorate=...`).
 - Submit an order.
 
 ### Admin endpoints
 - Admin sign-in/sign-out or session/token management, depending on the chosen authentication approach.
 - Create/update/activate/deactivate products, variants, and images.
 - View and manage shipping rates and destination availability.
+- List, add, rename, show/hide, reorder, and delete the cities of a governorate (`/api/admin/cities`).
 - List orders, get order details, and update order status.
 
 All admin endpoints must enforce authorization on the backend. The frontend hiding an admin button or page is not a security control.
@@ -184,12 +200,12 @@ All admin endpoints must enforce authorization on the backend. The frontend hidi
 
 ## 13. Deployment and Operations
 
-- Frontend is built for production and deployed as static assets.
-- Spring Boot runs as a backend service and connects to persistent PostgreSQL.
-- Configure the frontend API base URL through environment-specific configuration; do not hard-code local or production URLs throughout the codebase.
-- Configure CORS narrowly for the deployed frontend origin if frontend and backend use different origins.
-- Configure production environment variables and secrets outside the repository.
-- Use database migrations (for example, Flyway) rather than relying on automatic schema creation in production.
+- Frontend is built for production and deployed as static assets on Vercel.
+- Supabase hosts the database, the `api` Edge Function, Auth and Storage; the browser talks to the function and to Supabase's public API over HTTPS.
+- Configure the Supabase URL and publishable key through environment-specific configuration; the function URL is derived from them, so no separate API base URL is hard-coded.
+- Configure CORS narrowly for the deployed frontend origin, and never ship the service-role key to the browser.
+- Configure production environment variables and secrets outside the repository (Supabase function secrets, Vercel build variables).
+- Use versioned Supabase CLI migrations rather than editing the production schema by hand.
 - Set up backups and verify that they can be restored before real orders are accepted.
 - Log useful operational events without logging passwords, secrets, or unnecessary customer data.
 - Confirm hosting plan terms, commercial-use permissions, runtime support, persistent storage, database limits, and current pricing before launch.
@@ -215,11 +231,10 @@ The MVP is ready for real customers only when:
 1. Create the repository structure and initialize React + Vite in `frontend/`.
 2. Build the responsive storefront with temporary mock product data.
 3. Implement the product listing, product selection, inline order form, and validation UI using mock data.
-4. Initialize the Spring Boot project in `backend/` and add a simple health endpoint.
-5. Design the PostgreSQL schema and migrations.
-6. Implement public product and shipping-rate APIs.
-7. Implement transactional order creation and order snapshots.
-8. Implement admin authentication and protected product/shipping/order management.
+4. Initialize the Supabase project locally and add the schema migrations.
+5. Implement public product and shipping-rate endpoints as Edge Functions.
+6. Implement transactional order creation and order snapshots.
+7. Protect the admin functions with Supabase Auth and build product/shipping/order management behind them.
 9. Connect React to the API and handle loading, success, and error states.
 10. Test key flows and security rules, then deploy to the selected hosting providers.
 
@@ -230,14 +245,15 @@ Confirm these before the relevant feature is implemented:
 - Final visual identity: store name, logo, colors, typography, and product photography style.
 - Exact product attributes and whether variants can have different prices or stock.
 - Whether stock/inventory tracking is needed for the MVP.
-- Exact order form fields and whether city/area is a free-text field or selected from a list.
+- ~~Whether city/area is free text or a list~~ — decided: selected from the `cities` list with a "غير ذلك" free-text fallback, plus a free-text detailed address.
 - Final list of Egyptian governorates and how delivery availability is represented.
 - Whether cash on delivery is the only payment method.
 - Whether customers may cancel an order, and under what conditions.
-- Authentication strategy for the admin dashboard.
-- Image upload/storage approach (managed object storage vs image URLs).
-- ORM and migration choices (for example, Spring Data JPA/Hibernate and Flyway).
-- Final hosting providers, plans, custom domain, and budget.
+- ~~Authentication strategy for the admin dashboard~~ — decided: Supabase Auth, one seller account, verified by every admin function.
+- ~~Image upload/storage approach~~ — decided: Supabase Storage, with the bucket URL stored on the product image row.
+- ~~ORM and migration choices~~ — decided: SQL migrations run with the Supabase CLI; no ORM. Business logic lives in Edge Functions, simple public reads may use PostgREST.
+- Supabase plan (Free vs Pro) and custom domain: Free pauses after a week idle, Pro is $25/month.
+- Final hosting plan, custom domain, and budget.
 - Whether a privacy policy/terms page is needed before launch.
 
 ## 17. Instructions for AI Coding Agents

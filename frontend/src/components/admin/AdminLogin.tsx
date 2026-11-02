@@ -3,11 +3,11 @@ import type { FormEvent } from 'react';
 import { api, ApiError } from '../../lib/api';
 
 interface AdminLoginProps {
-  onSuccess: (username: string) => void;
+  onSuccess: (email: string) => void;
 }
 
 export default function AdminLogin({ onSuccess }: AdminLoginProps) {
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -22,8 +22,8 @@ export default function AdminLogin({ onSuccess }: AdminLoginProps) {
     setSubmitting(true);
     setError(null);
     try {
-      await api.login(username.trim(), password);
-      onSuccess(username.trim());
+      await api.login(email.trim(), password);
+      onSuccess(email.trim());
     } catch (cause) {
       setError(
         cause instanceof ApiError ? cause.message : 'تعذر تسجيل الدخول. يرجى المحاولة مرة أخرى.',
@@ -42,16 +42,17 @@ export default function AdminLogin({ onSuccess }: AdminLoginProps) {
 
       <form className="admin-form" onSubmit={handleSubmit} noValidate>
         <div className="field">
-          <label className="field__label" htmlFor={`${formId}-username`}>
-            اسم المستخدم
+          <label className="field__label" htmlFor={`${formId}-email`}>
+            البريد الإلكتروني
           </label>
           <input
-            id={`${formId}-username`}
+            id={`${formId}-email`}
             className="field__input"
-            type="text"
+            type="email"
+            dir="ltr"
             autoComplete="username"
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
           />
         </div>
 
