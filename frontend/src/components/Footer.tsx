@@ -15,14 +15,17 @@ export default function Footer() {
             width="36"
             height="48"
           />
-          <p className="site-footer__tagline">{store.tagline}</p>
+          <div>
+            <p className="site-footer__name">{store.nameAr}</p>
+            <p className="site-footer__tagline">{store.tagline}</p>
+          </div>
         </div>
 
         <div className="site-footer__contact">
-          <p className="site-footer__heading">تحتاج مساعدة؟ تواصل معنا</p>
+          <p className="site-footer__heading">تحتاج مساعدة قبل الطلب؟</p>
           <div className="site-footer__actions">
             <a
-              className="btn btn--outline"
+              className="btn btn--ghost"
               href={whatsappLink()}
               target="_blank"
               rel="noopener noreferrer"
@@ -30,7 +33,7 @@ export default function Footer() {
               واتساب
             </a>
             <a
-              className="btn btn--outline"
+              className="btn btn--ghost"
               href={store.messengerUrl || '#'}
               target="_blank"
               rel="noopener noreferrer"
@@ -45,6 +48,7 @@ export default function Footer() {
         <p>
           © {currentYear} {store.nameAr} — جميع الحقوق محفوظة.
         </p>
+        <p className="site-footer__note">الأسعار بالجنيه المصري · الدفع عند الاستلام</p>
       </div>
     </footer>
   );

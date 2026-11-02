@@ -51,13 +51,15 @@ There is one protected admin account in the initial version. Public admin regist
 ## 4. Storefront and Product Catalog
 
 - The site must be responsive and designed mobile-first because customers may arrive from social-media ads.
-- Provide a single mobile-first landing page that lists active products and lets the customer select one to order.
-- Selecting a product reveals the order form for that product on the same page (inline).
+- Provide a mobile-first landing page that lists active products; selecting a product opens its own product page.
+- The product page shows the photos, name, price, description, available colours and the order form inline, so the customer never leaves the product they are buying.
+- Product pages are addressed with hash routes (`#/products/<id>`) so any static host works without rewrite rules; revisit this if the final host supports clean paths.
 - Products may have options such as model, color, or size when relevant.
 - A product can have multiple images if needed.
 - Product information should include at least a name, description, price, and active/inactive availability; images and variants are supported where relevant.
 - Only active/available products should be purchasable.
 - Product content must be manageable through the admin dashboard; routine changes should not require editing source code.
+- Known gap: the product page's marketing copy (detail cards, trust lines, FAQ answers) currently lives in the frontend config file and needs a deploy to change. Per-product description, price, photos and colours are admin-managed. Moving the marketing copy into the dashboard is a follow-up, not a blocker.
 
 ## 5. Order and Pricing
 
