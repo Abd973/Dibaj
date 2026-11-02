@@ -1,0 +1,948 @@
+/**
+ * The store's whole HTTP API, served as one Supabase Edge Function.
+ *
+ * Why one function instead of one per resource: the frontend already speaks a
+ * path-based REST API (`/products`, `/admin/orders`, …), so a single router
+ * keeps that contract and needs a single deployment. Public routes need no
+ * token; every `/admin/*` route verifies the caller's Supabase JWT *and* that
+ * the user is listed in `public.admins`.
+ *
+ * Secrets: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected by Supabase.
+ * ALLOWED_ORIGINS (comma separated) narrows CORS to the deployed frontend.
+ */
+import { createClient } from 'jsr:@supabase/supabase-js@2'
+
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
+const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+
+const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false },
+})
+
+const ORDER_STATUSES = ['NEW', 'CONFIRMED', 'PREPARING', 'SHIPPED', 'DELIVERED', 'CANCELLED']
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const BUCKET = 'product-images'
+
+// ---------------------------------------------------------------------------
+// HTTP plumbing
+// ---------------------------------------------------------------------------
+
+class HttpError extends Error {
+  status: number
+  fields?: Record<string, string>
+
+  constructor(status: number, message: string, fields?: Record<string, string>) {
+    super(message)
+    this.status = status
+    this.fields = fields
+  }
+}
+
+type Result = { status?: number; body?: unknown }
+
+const LOCAL_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
+
+function corsHeaders(requestOrigin: string | null): Record<string, string> {
+  const configured = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+    .split(',')
+    .map((value) => value.trim().replace(/\/+$/, ''))
+    .filter(Boolean)
+  const allowed = [...LOCAL_ORIGINS, ...configured]
+  const origin = requestOrigin && allowed.includes(requestOrigin) ? requestOrigin : allowed[0]
+
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  }
+}
+
+function json(body: unknown, status: number, origin: string | null): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders(origin), 'Content-Type': 'application/json; charset=utf-8' },
+  })
+}
+
+/** PostgREST/Storage failures are logged without customer data, then hidden. */
+function internal(operation: string, error: unknown): never {
+  console.error(`[api] ${operation} failed`, error)
+  throw new HttpError(500, 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.')
+}
+
+function requireRows<T>(operation: string, data: T[] | null, error: unknown): T[] {
+  if (error) internal(operation, error)
+  return data ?? []
+}
+
+// ---------------------------------------------------------------------------
+// Validation helpers
+// ---------------------------------------------------------------------------
+
+const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
+const bool = (value: unknown, fallback = false): boolean =>
+  typeof value === 'boolean' ? value : fallback
+const num = (value: unknown): number | null => {
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+const int = (value: unknown): number | null => {
+  const parsed = num(value)
+  return parsed !== null && Number.isInteger(parsed) ? parsed : null
+}
+
+const PHONE = /^[0-9]{11}$/
+
+function pathId(value: string | undefined): number {
+  const id = int(value)
+  if (id === null || id < 1) throw new HttpError(404, 'العنصر غير موجود.')
+  return id
+}
+
+function assertLength(fields: Record<string, string>, key: string, value: string, max: number, label: string) {
+  if (value.length === 0) {
+    fields[key] = `يرجى إدخال ${label}.`
+  } else if (value.length > max) {
+    fields[key] = `${label} أطول من المسموح (${max} حرفًا).`
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Serializers — snake_case rows become the camelCase contract the UI expects
+// ---------------------------------------------------------------------------
+
+type Row = Record<string, unknown>
+
+const imageUrl = (storagePath: string): string =>
+  `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${storagePath
+    .split('/')
+    .map(encodeURIComponent)
+    .join('/')}`
+
+function publicProduct(product: Row, variants: Row[], images: Row[]) {
+  return {
+    id: product.id,
+    name: product.name,
+    description: product.description ?? '',
+    price: Number(product.price),
+    isActive: product.is_active,
+    variants: variants
+      .filter((variant) => variant.product_id === product.id && variant.is_active)
+      .map((variant) => ({ id: variant.id, name: variant.name })),
+    images: images
+      .filter((image) => image.product_id === product.id)
+      .sort((a, b) => Number(a.sort_order) - Number(b.sort_order))
+      .map((image) => ({
+        url: imageUrl(String(image.storage_path)),
+        alt: image.alt_text ?? '',
+      })),
+  }
+}
+
+function adminProduct(product: Row, variants: Row[], images: Row[]) {
+  return {
+    id: product.id,
+    name: product.name,
+    description: product.description ?? '',
+    price: Number(product.price),
+    isActive: product.is_active,
+    variants: variants
+      .filter((variant) => variant.product_id === product.id)
+      .sort((a, b) => Number(a.sort_order) - Number(b.sort_order))
+      .map((variant) => ({
+        id: variant.id,
+        name: variant.name,
+        isActive: variant.is_active,
+        sortOrder: variant.sort_order,
+      })),
+    images: images
+      .filter((image) => image.product_id === product.id)
+      .sort((a, b) => Number(a.sort_order) - Number(b.sort_order))
+      .map((image) => ({
+        id: image.id,
+        url: imageUrl(String(image.storage_path)),
+        altText: image.alt_text,
+        sortOrder: image.sort_order,
+      })),
+  }
+}
+
+const adminCity = (city: Row) => ({
+  id: city.id,
+  governorate: city.governorate,
+  name: city.name,
+  sortOrder: city.sort_order,
+  isEnabled: city.is_enabled,
+})
+
+const shippingRate = (rate: Row) => ({
+  id: rate.id,
+  governorate: rate.governorate,
+  fee: Number(rate.fee),
+  isEnabled: rate.is_enabled,
+})
+
+// ---------------------------------------------------------------------------
+// Admin authentication
+// ---------------------------------------------------------------------------
+
+async function requireAdmin(req: Request) {
+  const header = req.headers.get('Authorization') ?? ''
+  const token = header.replace(/^Bearer\s+/i, '').trim()
+  if (!token) throw new HttpError(401, 'انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.')
+
+  const { data, error } = await db.auth.getUser(token)
+  if (error || !data.user) throw new HttpError(401, 'انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.')
+
+  const { data: admin, error: adminError } = await db
+    .from('admins')
+    .select('user_id')
+    .eq('user_id', data.user.id)
+    .maybeSingle()
+
+  if (adminError) internal('admin lookup', adminError)
+  if (!admin) throw new HttpError(403, 'هذا الحساب غير مصرح له بالدخول إلى لوحة التحكم.')
+
+  return data.user
+}
+
+// ---------------------------------------------------------------------------
+// Public storefront
+// ---------------------------------------------------------------------------
+
+async function listProducts(activeOnly: boolean): Promise<Row[]> {
+  let query = db
+    .from('products')
+    .select('id,name,description,price,is_active')
+    .order('id', { ascending: true })
+  if (activeOnly) query = query.eq('is_active', true)
+
+  const { data, error } = await query
+  return requireRows('products', data, error)
+}
+
+async function catalogueParts() {
+  const [variants, images] = await Promise.all([
+    db.from('product_variants').select('id,product_id,name,is_active,sort_order').order('sort_order'),
+    db.from('product_images').select('id,product_id,storage_path,alt_text,sort_order').order('sort_order'),
+  ])
+  return {
+    variants: requireRows('variants', variants.data, variants.error),
+    images: requireRows('images', images.data, images.error),
+  }
+}
+
+async function storefrontProducts() {
+  const [products, parts] = await Promise.all([listProducts(true), catalogueParts()])
+  return products.map((product) => publicProduct(product, parts.variants, parts.images))
+}
+
+async function storefrontProduct(id: number) {
+  const { data: product, error } = await db
+    .from('products')
+    .select('id,name,description,price,is_active')
+    .eq('id', id)
+    .eq('is_active', true)
+    .maybeSingle()
+
+  if (error) internal('product', error)
+  if (!product) throw new HttpError(404, 'المنتج غير متوفر.')
+
+  const { data: variants, error: variantError } = await db
+    .from('product_variants')
+    .select('id,product_id,name,is_active,sort_order')
+    .eq('product_id', id)
+    .eq('is_active', true)
+    .order('sort_order')
+
+  const { data: images, error: imageError } = await db
+    .from('product_images')
+    .select('id,product_id,storage_path,alt_text,sort_order')
+    .eq('product_id', id)
+    .order('sort_order')
+
+  return publicProduct(
+    product,
+    requireRows('variants', variants, variantError),
+    requireRows('images', images, imageError),
+  )
+}
+
+async function placeOrder(req: Request): Promise<Result> {
+  let payload: Row
+  try {
+    payload = await req.json()
+  } catch {
+    throw new HttpError(400, 'طلب غير صالح.')
+  }
+
+  const fields: Record<string, string> = {}
+
+  const productId = int(payload.productId)
+  if (productId === null || productId < 1) fields.productId = 'يرجى اختيار المنتج.'
+
+  let variantId: number | null = null
+  if (payload.variantId !== null && payload.variantId !== undefined) {
+    variantId = int(payload.variantId)
+    if (variantId === null) fields.variantId = 'الخيار غير صالح.'
+  }
+
+  const quantity = int(payload.quantity)
+  if (quantity === null || quantity < 1) {
+    fields.quantity = 'الكمية يجب أن تكون 1 على الأقل.'
+  } else if (quantity > 999) {
+    fields.quantity = 'الكمية أكبر من المسموح.'
+  }
+
+  const customerName = text(payload.customerName)
+  assertLength(fields, 'customerName', customerName, 200, 'الاسم')
+
+  const customerPhone = text(payload.customerPhone)
+  if (!PHONE.test(customerPhone)) fields.customerPhone = 'رقم الهاتف يجب أن يكون 11 رقمًا.'
+
+  const altPhoneRaw = text(payload.customerPhoneAlt)
+  if (altPhoneRaw && !PHONE.test(altPhoneRaw)) {
+    fields.customerPhoneAlt = 'رقم الهاتف يجب أن يكون 11 رقمًا.'
+  }
+
+  const governorate = text(payload.governorate)
+  assertLength(fields, 'governorate', governorate, 100, 'المحافظة')
+
+  const city = text(payload.city)
+  assertLength(fields, 'city', city, 120, 'المدينة أو المركز')
+
+  const deliveryAddress = text(payload.deliveryAddress)
+  if (!deliveryAddress) {
+    fields.deliveryAddress = 'يرجى إدخال العنوان بالتفصيل.'
+  } else if (deliveryAddress.length > 1000) {
+    fields.deliveryAddress = 'العنوان أطول من المسموح (1000 حرف).'
+  }
+
+  const notes = text(payload.notes)
+  if (notes.length > 1000) fields.notes = 'الملاحظات أطول من المسموح (1000 حرف).'
+
+  if (Object.keys(fields).length > 0) {
+    throw new HttpError(400, 'يرجى تصحيح الحقول المحددة.', fields)
+  }
+
+  const { data: reference, error } = await db.rpc('place_order', {
+    p_product_id: productId,
+    p_variant_id: variantId,
+    p_quantity: quantity,
+    p_customer_name: customerName,
+    p_customer_phone: customerPhone,
+    p_customer_phone_alt: altPhoneRaw || null,
+    p_governorate: governorate,
+    p_city: city,
+    p_delivery_address: deliveryAddress,
+    p_notes: notes || null,
+  })
+
+  if (error) {
+    const messages: Record<string, string> = {
+      invalid_quantity: 'الكمية يجب أن تكون 1 على الأقل.',
+      product_unavailable: 'هذا المنتج غير متوفر حاليًا.',
+      variant_unavailable: 'هذا الخيار غير متوفر حاليًا.',
+      destination_unavailable: 'الشحن إلى هذه المحافظة غير متاح حاليًا.',
+    }
+    const key = Object.keys(messages).find((code) => String(error.message).includes(code))
+    if (key) throw new HttpError(422, messages[key])
+    internal('place_order', error)
+  }
+
+  return { status: 201, body: { orderReference: reference } }
+}
+
+// ---------------------------------------------------------------------------
+// Admin: orders
+// ---------------------------------------------------------------------------
+
+async function listOrders(): Promise<Row[]> {
+  const { data, error } = await db
+    .from('orders')
+    .select('id,order_reference,customer_name,customer_phone,governorate,total,status,created_at')
+    .order('created_at', { ascending: false })
+
+  return requireRows('orders', data, error).map((order) => ({
+    id: order.id,
+    orderReference: order.order_reference,
+    customerName: order.customer_name,
+    customerPhone: order.customer_phone,
+    governorate: order.governorate,
+    total: Number(order.total),
+    status: order.status,
+    createdAt: order.created_at,
+  }))
+}
+
+async function getOrder(id: number) {
+  const { data: order, error } = await db
+    .from('orders')
+    .select(
+      'id,order_reference,customer_name,customer_phone,customer_phone_alt,governorate,city,' +
+        'delivery_address,notes,subtotal,shipping_fee,total,status,created_at',
+    )
+    .eq('id', id)
+    .maybeSingle()
+
+  if (error) internal('order', error)
+  if (!order) throw new HttpError(404, 'الطلب غير موجود.')
+
+  const { data: items, error: itemsError } = await db
+    .from('order_items')
+    .select('product_name,variant_name,unit_price,quantity,line_total')
+    .eq('order_id', id)
+
+  return {
+    id: order.id,
+    orderReference: order.order_reference,
+    customerName: order.customer_name,
+    customerPhone: order.customer_phone,
+    customerPhoneAlt: order.customer_phone_alt,
+    governorate: order.governorate,
+    city: order.city,
+    deliveryAddress: order.delivery_address,
+    notes: order.notes,
+    subtotal: Number(order.subtotal),
+    shippingFee: Number(order.shipping_fee),
+    total: Number(order.total),
+    status: order.status,
+    createdAt: order.created_at,
+    items: requireRows('order items', items, itemsError).map((item) => ({
+      productName: item.product_name,
+      variantName: item.variant_name,
+      unitPrice: Number(item.unit_price),
+      quantity: item.quantity,
+      lineTotal: Number(item.line_total),
+    })),
+  }
+}
+
+async function updateOrderStatus(id: number, body: Row): Promise<Result> {
+  const status = text(body.status)
+  if (!ORDER_STATUSES.includes(status)) {
+    throw new HttpError(400, 'حالة الطلب غير صالحة.')
+  }
+
+  const { data, error } = await db
+    .from('orders')
+    .update({ status })
+    .eq('id', id)
+    .select('id')
+
+  if (error) internal('update order status', error)
+  if (!data || data.length === 0) throw new HttpError(404, 'الطلب غير موجود.')
+  return { status: 204 }
+}
+
+// ---------------------------------------------------------------------------
+// Admin: products, variants and photos
+// ---------------------------------------------------------------------------
+
+async function adminProducts(): Promise<Row[]> {
+  const [products, parts] = await Promise.all([listProducts(false), catalogueParts()])
+  return products.map((product) => adminProduct(product, parts.variants, parts.images))
+}
+
+function productPayload(body: Row) {
+  const fields: Record<string, string> = {}
+  const name = text(body.name)
+  const description = text(body.description)
+  const price = num(body.price)
+
+  assertLength(fields, 'name', name, 200, 'اسم المنتج')
+  if (price === null || price < 0) fields.price = 'السعر غير صالح.'
+  if (description.length > 5000) fields.description = 'الوصف أطول من المسموح (5000 حرف).'
+
+  if (Object.keys(fields).length > 0) {
+    throw new HttpError(400, 'يرجى تصحيح الحقول المحددة.', fields)
+  }
+
+  return { name, description: description || null, price, is_active: bool(body.isActive, true) }
+}
+
+async function productWithRelations(id: number) {
+  const { data: product, error } = await db
+    .from('products')
+    .select('id,name,description,price,is_active')
+    .eq('id', id)
+    .maybeSingle()
+
+  if (error) internal('product', error)
+  if (!product) throw new HttpError(404, 'المنتج غير موجود.')
+
+  const parts = await catalogueParts()
+  return adminProduct(product, parts.variants, parts.images)
+}
+
+async function createProduct(body: Row) {
+  const payload = productPayload(body)
+  const { data, error } = await db.from('products').insert(payload).select('id').single()
+  if (error) internal('create product', error)
+  return { status: 201, body: await productWithRelations(data.id) }
+}
+
+async function updateProduct(id: number, body: Row) {
+  const payload = productPayload(body)
+  const { data, error } = await db.from('products').update(payload).eq('id', id).select('id')
+  if (error) internal('update product', error)
+  if (!data || data.length === 0) throw new HttpError(404, 'المنتج غير موجود.')
+  return { body: await productWithRelations(id) }
+}
+
+async function setProductActive(id: number, body: Row): Promise<Result> {
+  if (typeof body.active !== 'boolean') {
+    throw new HttpError(400, 'قيمة غير صالحة.')
+  }
+  const { data, error } = await db
+    .from('products')
+    .update({ is_active: body.active })
+    .eq('id', id)
+    .select('id')
+
+  if (error) internal('set product active', error)
+  if (!data || data.length === 0) throw new HttpError(404, 'المنتج غير موجود.')
+  return { status: 204 }
+}
+
+function variantPayload(body: Row) {
+  const name = text(body.name)
+  if (!name) throw new HttpError(400, 'اسم الخيار مطلوب.', { name: 'يرجى إدخال اسم الخيار.' })
+  if (name.length > 100) {
+    throw new HttpError(400, 'اسم الخيار أطول من المسموح.', { name: 'اسم الخيار أطول من المسموح.' })
+  }
+  const sortOrder = int(body.sortOrder) ?? 0
+  return { name, is_active: bool(body.isActive, true), sort_order: sortOrder }
+}
+
+async function addVariant(productId: number, body: Row) {
+  const payload = variantPayload(body)
+  const { error } = await db.from('product_variants').insert({ ...payload, product_id: productId })
+  if (error) {
+    if (String(error.code) === '23505') throw new HttpError(409, 'هذا الخيار مسجل بالفعل.')
+    if (String(error.code) === '23503') throw new HttpError(404, 'المنتج غير موجود.')
+    internal('add variant', error)
+  }
+  return { status: 201 }
+}
+
+async function updateVariant(productId: number, variantId: number, body: Row): Promise<Result> {
+  const payload = variantPayload(body)
+  const { data, error } = await db
+    .from('product_variants')
+    .update(payload)
+    .eq('id', variantId)
+    .eq('product_id', productId)
+    .select('id')
+
+  if (error) {
+    if (String(error.code) === '23505') throw new HttpError(409, 'هذا الخيار مسجل بالفعل.')
+    internal('update variant', error)
+  }
+  if (!data || data.length === 0) throw new HttpError(404, 'الخيار غير موجود.')
+  return { status: 204 }
+}
+
+async function deleteVariant(productId: number, variantId: number): Promise<Result> {
+  const { error } = await db
+    .from('product_variants')
+    .delete()
+    .eq('id', variantId)
+    .eq('product_id', productId)
+
+  if (error) internal('delete variant', error)
+  return { status: 204 }
+}
+
+function safeFileName(name: string): string {
+  const cleaned = name.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+/, '')
+  return (cleaned || 'image').slice(-80)
+}
+
+async function addImage(productId: number, req: Request) {
+  const form = await req.formData().catch(() => null)
+  if (!form) throw new HttpError(400, 'طلب غير صالح.')
+
+  const file = form.get('file')
+  if (!(file instanceof File) || file.size === 0) {
+    throw new HttpError(400, 'يرجى اختيار صورة.')
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new HttpError(400, 'حجم الصورة يجب ألا يتجاوز 5 ميجابايت.')
+  }
+  if (!IMAGE_TYPES.includes(file.type)) {
+    throw new HttpError(400, 'صيغة الصورة غير مدعومة. استخدم JPEG أو PNG أو WebP أو GIF.')
+  }
+
+  const { data: product, error: productError } = await db
+    .from('products')
+    .select('id')
+    .eq('id', productId)
+    .maybeSingle()
+  if (productError) internal('product lookup', productError)
+  if (!product) throw new HttpError(404, 'المنتج غير موجود.')
+
+  const path = `${productId}/${crypto.randomUUID()}-${safeFileName(file.name)}`
+  const { error: uploadError } = await db.storage
+    .from(BUCKET)
+    .upload(path, file, { contentType: file.type, upsert: false })
+  if (uploadError) internal('image upload', uploadError)
+
+  const altText = text(form.get('altText'))
+  const sortOrder = int(form.get('sortOrder')) ?? 0
+
+  const { error: insertError } = await db.from('product_images').insert({
+    product_id: productId,
+    storage_path: path,
+    alt_text: altText || null,
+    sort_order: sortOrder,
+  })
+
+  if (insertError) {
+    // Do not leave an orphaned object behind if the row could not be written.
+    await db.storage.from(BUCKET).remove([path])
+    internal('image row', insertError)
+  }
+
+  return { status: 201 }
+}
+
+async function deleteImage(productId: number, imageId: number): Promise<Result> {
+  const { data: image, error } = await db
+    .from('product_images')
+    .select('id,storage_path')
+    .eq('id', imageId)
+    .eq('product_id', productId)
+    .maybeSingle()
+
+  if (error) internal('image lookup', error)
+  if (!image) return { status: 204 }
+
+  await db.storage.from(BUCKET).remove([image.storage_path])
+
+  const { error: deleteError } = await db
+    .from('product_images')
+    .delete()
+    .eq('id', imageId)
+    .eq('product_id', productId)
+  if (deleteError) internal('image delete', deleteError)
+
+  return { status: 204 }
+}
+
+// ---------------------------------------------------------------------------
+// Admin: shipping, cities and settings
+// ---------------------------------------------------------------------------
+
+async function listShippingRates(all: boolean): Promise<Row[]> {
+  let query = db.from('shipping_rates').select('id,governorate,fee,is_enabled').order('governorate')
+  if (!all) query = query.eq('is_enabled', true)
+
+  const { data, error } = await query
+  return requireRows('shipping rates', data, error).map(shippingRate)
+}
+
+async function updateShippingRate(id: number, body: Row): Promise<Result> {
+  const fee = num(body.fee)
+  if (fee === null || fee < 0) {
+    throw new HttpError(400, 'قيمة الشحن غير صالحة.', { fee: 'قيمة الشحن غير صالحة.' })
+  }
+
+  const { data, error } = await db
+    .from('shipping_rates')
+    .update({ fee, is_enabled: bool(body.isEnabled, true) })
+    .eq('id', id)
+    .select('id')
+
+  if (error) internal('update shipping rate', error)
+  if (!data || data.length === 0) throw new HttpError(404, 'المحافظة غير موجودة.')
+  return { status: 204 }
+}
+
+async function adminCities(governorate: string): Promise<Row[]> {
+  if (!governorate) return []
+  const { data, error } = await db
+    .from('cities')
+    .select('id,governorate,name,sort_order,is_enabled')
+    .eq('governorate', governorate)
+    .order('sort_order')
+    .order('name')
+
+  return requireRows('cities', data, error).map(adminCity)
+}
+
+async function publicCities(governorate: string): Promise<Row[]> {
+  if (!governorate) return []
+  const { data, error } = await db
+    .from('cities')
+    .select('id,name,sort_order')
+    .eq('governorate', governorate)
+    .eq('is_enabled', true)
+    .order('sort_order')
+    .order('name')
+
+  return requireRows('cities', data, error).map((city) => ({ id: city.id, name: city.name }))
+}
+
+function cityName(value: unknown): string {
+  const name = text(value)
+  if (!name) throw new HttpError(400, 'يرجى إدخال اسم المدينة أو المركز.', { name: 'الاسم مطلوب.' })
+  if (name.length > 120) {
+    throw new HttpError(400, 'اسم المدينة أطول من المسموح.', { name: 'الاسم أطول من المسموح.' })
+  }
+  return name
+}
+
+async function createCity(body: Row) {
+  const governorate = text(body.governorate)
+  if (!governorate) throw new HttpError(400, 'يرجى اختيار المحافظة.')
+
+  const { data: rate, error: rateError } = await db
+    .from('shipping_rates')
+    .select('id')
+    .eq('governorate', governorate)
+    .maybeSingle()
+  if (rateError) internal('governorate lookup', rateError)
+  if (!rate) throw new HttpError(400, 'المحافظة غير معروفة.')
+
+  const name = cityName(body.name)
+
+  const { data: last } = await db
+    .from('cities')
+    .select('sort_order')
+    .eq('governorate', governorate)
+    .order('sort_order', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  const { data, error } = await db
+    .from('cities')
+    .insert({
+      governorate,
+      name,
+      sort_order: Number(last?.sort_order ?? 0) + 1,
+      is_enabled: true,
+    })
+    .select('id,governorate,name,sort_order,is_enabled')
+    .single()
+
+  if (error) {
+    if (String(error.code) === '23505') throw new HttpError(409, `«${name}» مسجلة بالفعل في هذه المحافظة.`)
+    internal('create city', error)
+  }
+
+  return { status: 201, body: adminCity(data) }
+}
+
+async function updateCity(id: number, body: Row) {
+  const name = cityName(body.name)
+
+  const { data, error } = await db
+    .from('cities')
+    .update({ name, is_enabled: bool(body.isEnabled, true) })
+    .eq('id', id)
+    .select('id,governorate,name,sort_order,is_enabled')
+
+  if (error) {
+    if (String(error.code) === '23505') throw new HttpError(409, `«${name}» مسجلة بالفعل في هذه المحافظة.`)
+    internal('update city', error)
+  }
+  if (!data || data.length === 0) throw new HttpError(404, 'المدينة غير موجودة.')
+
+  return { body: adminCity(data[0]) }
+}
+
+/**
+ * Renumbers the whole list, then swaps the city with its neighbour. Renumbering
+ * first keeps the move visible even if two rows share a sort_order.
+ */
+async function moveCity(id: number, body: Row): Promise<Result> {
+  const direction = text(body.direction).toLowerCase()
+  if (direction !== 'up' && direction !== 'down') {
+    throw new HttpError(400, 'اتجاه غير معروف.')
+  }
+
+  // Reordering the whole list is a single statement in SQL, so one request can
+  // never leave the list half-renumbered.
+  const { error } = await db.rpc('move_city', { p_id: id, p_direction: direction })
+  if (error) {
+    if (String(error.message).includes('city_not_found')) {
+      throw new HttpError(404, 'المدينة غير موجودة.')
+    }
+    internal('city reorder', error)
+  }
+
+  return { status: 204 }
+}
+
+async function deleteCity(id: number): Promise<Result> {
+  const { error } = await db.from('cities').delete().eq('id', id)
+  if (error) internal('delete city', error)
+  return { status: 204 }
+}
+
+async function freeShippingThreshold(): Promise<number> {
+  const { data, error } = await db
+    .from('store_settings')
+    .select('free_shipping_min_items')
+    .eq('id', 1)
+    .maybeSingle()
+  if (error) internal('store settings', error)
+  return Number(data?.free_shipping_min_items ?? 0)
+}
+
+async function updateFreeShippingThreshold(body: Row): Promise<Result> {
+  const minItems = int(body.minItems)
+  if (minItems === null || minItems < 0) {
+    throw new HttpError(400, 'قيمة غير صالحة.', { minItems: 'قيمة غير صالحة.' })
+  }
+
+  const { error } = await db
+    .from('store_settings')
+    .update({ free_shipping_min_items: minItems })
+    .eq('id', 1)
+  if (error) internal('update store settings', error)
+  return { status: 204 }
+}
+
+// ---------------------------------------------------------------------------
+// Router
+// ---------------------------------------------------------------------------
+
+async function route(req: Request, url: URL, path: string): Promise<Result> {
+  const parts = path.split('/').filter(Boolean)
+  const method = req.method
+  const query = (key: string) => url.searchParams.get(key)?.trim() ?? ''
+
+  if (parts[0] === 'admin') {
+    const user = await requireAdmin(req)
+    const section = parts[1]
+
+    if (section === 'me' && method === 'GET') {
+      return { body: { email: user.email ?? '' } }
+    }
+
+    if (section === 'orders') {
+      if (!parts[2] && method === 'GET') return { body: await listOrders() }
+      const id = pathId(parts[2])
+      if (!parts[3] && method === 'GET') return { body: await getOrder(id) }
+      if (parts[3] === 'status' && method === 'PUT') {
+        return updateOrderStatus(id, await bodyJson(req))
+      }
+    }
+
+    if (section === 'products') {
+      if (!parts[2] && method === 'GET') return { body: await adminProducts() }
+      if (!parts[2] && method === 'POST') return createProduct(await bodyJson(req))
+
+      const productId = pathId(parts[2])
+
+      if (!parts[3] && method === 'PUT') return updateProduct(productId, await bodyJson(req))
+      if (parts[3] === 'active' && method === 'PATCH') {
+        return setProductActive(productId, await bodyJson(req))
+      }
+      if (parts[3] === 'variants') {
+        if (!parts[4] && method === 'POST') return addVariant(productId, await bodyJson(req))
+        const variantId = pathId(parts[4])
+        if (method === 'PUT') return updateVariant(productId, variantId, await bodyJson(req))
+        if (method === 'DELETE') return deleteVariant(productId, variantId)
+      }
+      if (parts[3] === 'images') {
+        if (!parts[4] && method === 'POST') return addImage(productId, req)
+        if (method === 'DELETE') return deleteImage(productId, pathId(parts[4]))
+      }
+    }
+
+    if (section === 'shipping-rates') {
+      if (!parts[2] && method === 'GET') return { body: await listShippingRates(true) }
+      if (parts[2] && method === 'PUT') {
+        return updateShippingRate(pathId(parts[2]), await bodyJson(req))
+      }
+    }
+
+    if (section === 'cities') {
+      if (!parts[2] && method === 'GET') return { body: await adminCities(query('governorate')) }
+      if (!parts[2] && method === 'POST') return createCity(await bodyJson(req))
+      const id = pathId(parts[2])
+      if (parts[3] === 'move' && method === 'PUT') return moveCity(id, await bodyJson(req))
+      if (!parts[3] && method === 'PUT') return updateCity(id, await bodyJson(req))
+      if (!parts[3] && method === 'DELETE') return deleteCity(id)
+    }
+
+    if (section === 'store-settings' && parts[2] === 'free-shipping-threshold' && method === 'PUT') {
+      return updateFreeShippingThreshold(await bodyJson(req))
+    }
+
+    throw new HttpError(404, 'العنصر غير موجود.')
+  }
+
+  if (parts[0] === 'products') {
+    if (!parts[1] && method === 'GET') return { body: await storefrontProducts() }
+    if (parts[1] && method === 'GET') return { body: await storefrontProduct(pathId(parts[1])) }
+  }
+
+  if (parts[0] === 'shipping-rates' && method === 'GET') {
+    return { body: await listShippingRates(false) }
+  }
+
+  if (parts[0] === 'cities' && method === 'GET') {
+    return { body: await publicCities(query('governorate')) }
+  }
+
+  if (parts[0] === 'store-settings' && parts[1] === 'free-shipping-threshold' && method === 'GET') {
+    return { body: { minItems: await freeShippingThreshold() } }
+  }
+
+  if (parts[0] === 'orders' && method === 'POST') {
+    return placeOrder(req)
+  }
+
+  throw new HttpError(404, 'العنصر غير موجود.')
+}
+
+async function bodyJson(req: Request): Promise<Row> {
+  try {
+    const parsed = await req.json()
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object')
+    return parsed as Row
+  } catch {
+    throw new HttpError(400, 'طلب غير صالح.')
+  }
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get('origin')
+
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders(origin) })
+  }
+
+  // The platform exposes the function at /functions/v1/api; depending on how the
+  // request is routed we see either that full path or just /api/<route>.
+  const url = new URL(req.url)
+  const path =
+    url.pathname
+      .replace(/^\/functions\/v1\/api/, '')
+      .replace(/^\/api(?=\/|$)/, '') || '/'
+
+  try {
+    const { status = 200, body } = await route(req, url, path)
+    if (body === undefined) {
+      return new Response(null, { status, headers: corsHeaders(origin) })
+    }
+    return json(body, status, origin)
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return json(
+        { error: error.message, ...(error.fields ? { fields: error.fields } : {}) },
+        error.status,
+        origin,
+      )
+    }
+    console.error('[api] unhandled error', error)
+    return json({ error: 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.' }, 500, origin)
+  }
+})

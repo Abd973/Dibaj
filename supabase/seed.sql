@@ -1,0 +1,4 @@
+-- `supabase db reset` runs this after the migrations. The store's reference data
+-- (27 governorates, their cities and the settings row) is versioned in
+-- supabase/migrations so that production receives it too; keep only local-only
+-- fixtures here.

@@ -13,7 +13,7 @@ This is a custom application, not a ready-made store-builder implementation.
 - **Database:** Supabase Postgres (PostgreSQL 17).
 - **Authentication:** Supabase Auth, used only by the seller's admin account.
 - **Product photos:** Supabase Storage.
-- **Frontend hosting:** Cloudflare, as a Worker serving static assets — root directory `frontend`, build `npm ci && npm run build`, deploy `npx wrangler deploy`, with `frontend/wrangler.jsonc` uploading `dist/` only.
+- **Frontend hosting:** Vercel — root directory `frontend`, build `npm ci && npm run build`, output `dist`, with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` supplied as build environment variables.
 - **Backend, database, auth and storage hosting:** one Supabase project, with functions, migrations and configuration versioned in `supabase/` and applied with the Supabase CLI.
 - **Repository layout:** Keep frontend and backend in separate directories in one repository.
 
@@ -200,11 +200,11 @@ All admin endpoints must enforce authorization on the backend. The frontend hidi
 
 ## 13. Deployment and Operations
 
-- Frontend is built for production and deployed as static assets on Cloudflare.
-- Supabase hosts the database, Edge Functions, Auth and Storage; the browser talks to the functions and to Supabase's public API over HTTPS.
-- Configure the frontend API base URL and Supabase URL/anon key through environment-specific configuration; do not hard-code local or production URLs throughout the codebase.
+- Frontend is built for production and deployed as static assets on Vercel.
+- Supabase hosts the database, the `api` Edge Function, Auth and Storage; the browser talks to the function and to Supabase's public API over HTTPS.
+- Configure the Supabase URL and publishable key through environment-specific configuration; the function URL is derived from them, so no separate API base URL is hard-coded.
 - Configure CORS narrowly for the deployed frontend origin, and never ship the service-role key to the browser.
-- Configure production environment variables and secrets outside the repository (Supabase function secrets, Cloudflare build variables).
+- Configure production environment variables and secrets outside the repository (Supabase function secrets, Vercel build variables).
 - Use versioned Supabase CLI migrations rather than editing the production schema by hand.
 - Set up backups and verify that they can be restored before real orders are accepted.
 - Log useful operational events without logging passwords, secrets, or unnecessary customer data.

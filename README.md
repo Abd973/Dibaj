@@ -6,81 +6,104 @@ decisions.
 
 ```
 frontend/   React + Vite (TypeScript) — storefront and admin dashboard
-supabase/   Edge Functions, SQL migrations and CLI configuration
+supabase/   SQL migrations, the `api` Edge Function, and CLI configuration
 ```
 
-The Spring Boot API this project started with was retired on the
-`feature/supabase-backend` branch, where the business logic is being rebuilt as
-Edge Functions. Until those functions exist, the storefront's API calls have no
-server to talk to.
+Supabase hosts everything server-side: Postgres, the `api` Edge Function, Auth for
+the seller account, and Storage for product photos. Vercel serves the static
+frontend.
+
+## How the pieces fit
+
+- **One Edge Function, `api`.** It exposes the REST paths the frontend already
+  used (`/products`, `/cities`, `/orders`, `/admin/...`) and is reachable at
+  `https://<project-ref>.supabase.co/functions/v1/api`.
+- **Public routes** (catalogue, shipping fees, cities, settings, order
+  submission) need no token.
+- **Admin routes** verify the Supabase Auth JWT *and* that the user is listed in
+  `public.admins`. A valid session alone is not enough.
+- **Order placement** calls `place_order()` in Postgres, so the order and its item
+  are written in one transaction and every price comes from the database.
+- **Row Level Security** is on everywhere. The anon key can read only active
+  products, enabled shipping rates/cities, and the settings row; orders, order
+  items and the admin list are unreadable to it. Only the service role behind the
+  function writes.
 
 ## Run locally
 
-Prerequisites: Node 20+ and Docker (the Supabase CLI runs Postgres, Auth, Storage
-and Studio in containers).
-
-**Supabase** — start the local stack, then apply migrations and seed data:
+Prerequisites: Node 20+, Docker (for the local Supabase stack), and the Supabase
+CLI (installed at the repository root as a dev dependency).
 
 ```bash
-npx supabase start          # prints the local API URL and anon key
-npx supabase db reset       # runs supabase/migrations, then supabase/seed.sql
+npx supabase start          # prints the local API URL, anon key and service key
+npx supabase db reset       # applies supabase/migrations, then supabase/seed.sql
+npx supabase functions serve api
 ```
 
-**Frontend**:
+If `npx supabase` fails with a snap error on this machine, call the vendored
+binary directly: `node_modules/@supabase/cli-linux-x64/bin/supabase`.
+
+Point the frontend at the local stack — use the URL and **anon key** printed by
+`supabase start` (the publishable key is the anon key locally):
 
 ```bash
 cd frontend
-cp .env.example .env.local  # VITE_API_BASE_URL
+cp .env.example .env.local
 npm install
 npm run dev                 # http://localhost:5173  (admin at #/admin)
 ```
 
 ## Deploy
 
-The frontend is static and goes on Cloudflare Workers; Supabase hosts everything
-else in one project.
+Database and function:
 
-1. **Link the project** (once): `npx supabase link --project-ref <ref>`.
-2. **Apply the schema**: `npx supabase db push`. Migrations are the only way the
-   production schema changes.
-3. **Deploy the functions**: `npx supabase functions deploy`. Any secret the
-   functions need (`SERVICE_ROLE_KEY` is provided automatically) is set with
-   `npx supabase secrets set NAME=value` and never committed.
-4. **Create the seller account** in Supabase Dashboard → Authentication → Users,
-   and turn off public sign-ups. Admin functions check that the caller is that
-   user.
-5. **Frontend on Cloudflare Workers**: root directory `frontend`, build
-   `npm ci && npm run build`, deploy `npx wrangler deploy`. Add the build
-   variables `VITE_API_BASE_URL`, `VITE_SUPABASE_URL` and
-   `VITE_SUPABASE_ANON_KEY`; Vite inlines them at build time, so changing them
-   later requires a redeploy. Routing is hash-based (`#/products/2`, `#/admin`),
-   so no rewrite rule is needed.
-6. **CORS**: allow only the deployed frontend origin in the functions' shared
-   response headers.
+```bash
+npx supabase link --project-ref <ref>          # already done for this project
+npx supabase db push                           # applies migrations
+npx supabase secrets set ALLOWED_ORIGINS=https://<your-app>.vercel.app
+npx supabase functions deploy api
+```
+
+`ALLOWED_ORIGINS` (comma separated) narrows CORS; without it the function only
+allows localhost, so the deployed site's browser calls will be rejected.
+
+**Create the seller account.** Supabase Dashboard → Authentication → Users → Add
+user (email + password), then allow-list it:
+
+```sql
+insert into public.admins (user_id)
+select id from auth.users where email = 'seller@example.com';
+```
+
+Turn off public sign-ups in Authentication → Providers, and never add a
+registration form: the allow-list is what makes a dashboard account.
+
+**Frontend on Vercel.** Import the repository, set root directory `frontend`,
+build command `npm ci && npm run build`, output directory `dist`, and add the
+build environment variables `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY`. Vite inlines them at build time, so changing
+either requires a redeploy. Routing is hash-based (`#/products/2`, `#/admin`), so
+no rewrites are needed.
 
 ## Costs and limits
 
 Supabase Free covers 500 MB of database, 1 GB of file storage, 5 GB of egress and
-500,000 Edge Function invocations a month, with up to 2 active projects. Two
-constraints matter for a live store:
+500,000 Edge Function invocations a month, with up to 2 active projects:
 
-- **A free project pauses after a week with no activity.** Pro is $25/month and
-  keeps it running, adds daily backups (7-day retention), and raises limits
-  considerably.
-- **Product photos count against the 1 GB of storage**, so keep uploads
-  compressed; the dashboard rejects files over 5 MB.
+- **A free project pauses after a week with no activity.** Pro is $25/month, keeps
+  it running, adds daily backups (7 days), and raises the limits.
+- **Photos count against the 1 GB of storage**; the dashboard rejects files over
+  5 MB.
+- Free has no managed backups. Take one before anything risky:
 
-Free has no managed backups. Take your own before anything risky:
+  ```bash
+  npx supabase db dump -f backup-$(date +%F).sql
+  ```
 
-```bash
-npx supabase db dump -f backup-$(date +%F).sql
-```
+## Before taking real orders
 
-## What is still to be built
-
-- SQL migrations for the catalog, shipping rates, cities, settings, orders and
-  order items, with Row Level Security.
-- Edge Functions: public product/shipping/city reads, order submission with
-  server-side price recalculation, and admin CRUD behind Supabase Auth.
-- The frontend's API layer switched from the old REST base URL to the functions
-  and Supabase client.
+- Set shipping fees for the governorates you deliver to (they are seeded at 0).
+- Add the seller account and its `admins` row.
+- Add products, variants and photos, then place a test order and check it in the
+  dashboard.
+- Set `ALLOWED_ORIGINS` to the real Vercel domain and redeploy the function.

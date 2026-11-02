@@ -14,12 +14,14 @@ import type {
   ProductWritePayload,
   VariantWritePayload,
 } from '../types/admin';
+import { supabase } from './supabase';
 
 /**
- * Base URL of the Spring Boot API. Vite exposes only `VITE_`-prefixed variables
- * and they are public in the built bundle, so never put secrets here.
+ * The whole API is one Supabase Edge Function. `VITE_SUPABASE_URL` is public by
+ * design (it ships in the bundle), and the function URL is derived from it.
  */
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080').replace(/\/+$/, '');
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/+$/, '');
+const BASE_URL = `${SUPABASE_URL}/functions/v1/api`;
 
 /** A failed API call, carrying the safe message and field errors the server returned. */
 export class ApiError extends Error {
@@ -57,7 +59,16 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(message, response.status, fields);
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+interface RequestOptions {
+  /** Attach the Supabase access token; every /admin route needs it. */
+  auth?: boolean;
+}
+
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  options: RequestOptions = {},
+): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
   // FormData sets its own multipart boundary; only JSON bodies get a JSON header.
@@ -65,12 +76,20 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json');
   }
 
+  if (options.auth) {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) {
+      throw new ApiError('انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.', 401);
+    }
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
   let response: Response;
   try {
-    // `include` keeps the admin session cookie attached to admin requests.
-    response = await fetch(`${BASE_URL}${path}`, { ...init, headers, credentials: 'include' });
+    response = await fetch(`${BASE_URL}${path}`, { ...init, headers });
   } catch {
-    throw new ApiError('تعذر الاتصال بالخادم. تأكد من تشغيل الخادم ومن اتصالك بالإنترنت.', 0);
+    throw new ApiError('تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت.', 0);
   }
 
   if (!response.ok) {
@@ -81,8 +100,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     return undefined as T;
   }
 
-  const text = await response.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  const body = await response.text();
+  return (body ? JSON.parse(body) : undefined) as T;
 }
 
 function jsonBody(payload: unknown): RequestInit {
@@ -90,61 +109,81 @@ function jsonBody(payload: unknown): RequestInit {
 }
 
 /**
- * Product photos served by the API (relative paths such as `/api/images/7`) need
- * the API origin prepended; external URLs and frontend assets are used as-is.
+ * Product photo URLs are absolute Storage URLs, so they are used as-is; relative
+ * paths (older data or static assets) still get the Supabase origin prepended.
  */
 export function resolveImageUrl(url: string): string {
-  return url.startsWith('/api/') ? `${BASE_URL}${url}` : url;
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:') || url.startsWith('/')) {
+    return url;
+  }
+  return `${SUPABASE_URL}${url}`;
 }
 
 export const api = {
   // --- Storefront ---
-  getProducts: () => request<Product[]>('/api/products'),
-  getProduct: (id: number) => request<Product>(`/api/products/${id}`),
-  getShippingRates: () => request<ShippingRate[]>('/api/shipping-rates'),
+  getProducts: () => request<Product[]>('/products'),
+  getProduct: (id: number) => request<Product>(`/products/${id}`),
+  getShippingRates: () => request<ShippingRate[]>('/shipping-rates'),
   /** Cities of one governorate; fetched only after the customer picks it. */
   getCities: (governorate: string) =>
-    request<City[]>(`/api/cities?governorate=${encodeURIComponent(governorate)}`),
+    request<City[]>(`/cities?governorate=${encodeURIComponent(governorate)}`),
   getFreeShippingThreshold: () =>
-    request<{ minItems: number }>('/api/store-settings/free-shipping-threshold'),
+    request<{ minItems: number }>('/store-settings/free-shipping-threshold'),
   placeOrder: (payload: PlaceOrderPayload) =>
-    request<OrderConfirmation>('/api/orders', { method: 'POST', ...jsonBody(payload) }),
+    request<OrderConfirmation>('/orders', { method: 'POST', ...jsonBody(payload) }),
 
-  // --- Admin session ---
-  login: (username: string, password: string) =>
-    request<void>('/api/admin/login', { method: 'POST', ...jsonBody({ username, password }) }),
-  logout: () => request<void>('/api/admin/logout', { method: 'POST' }),
-  me: () => request<{ username: string }>('/api/admin/me'),
+  // --- Admin session (Supabase Auth) ---
+  login: async (email: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      throw new ApiError('بيانات الدخول غير صحيحة.', 401);
+    }
+  },
+  logout: async () => {
+    await supabase.auth.signOut();
+  },
+  me: async () => {
+    // Verified on the server too: a valid Supabase session is not enough unless
+    // the user is listed in public.admins.
+    return request<{ email: string }>('/admin/me', {}, { auth: true });
+  },
 
   // --- Admin orders ---
-  listOrders: () => request<OrderSummary[]>('/api/admin/orders'),
-  getOrder: (id: number) => request<OrderDetail>(`/api/admin/orders/${id}`),
+  listOrders: () => request<OrderSummary[]>('/admin/orders', {}, { auth: true }),
+  getOrder: (id: number) => request<OrderDetail>(`/admin/orders/${id}`, {}, { auth: true }),
   updateOrderStatus: (id: number, status: OrderStatus) =>
-    request<void>(`/api/admin/orders/${id}/status`, { method: 'PUT', ...jsonBody({ status }) }),
+    request<void>(`/admin/orders/${id}/status`, { method: 'PUT', ...jsonBody({ status }) }, { auth: true }),
 
   // --- Admin products ---
-  listAllProducts: () => request<AdminProduct[]>('/api/admin/products'),
+  listAllProducts: () => request<AdminProduct[]>('/admin/products', {}, { auth: true }),
   createProduct: (payload: ProductWritePayload) =>
-    request<AdminProduct>('/api/admin/products', { method: 'POST', ...jsonBody(payload) }),
+    request<AdminProduct>('/admin/products', { method: 'POST', ...jsonBody(payload) }, { auth: true }),
   updateProduct: (id: number, payload: ProductWritePayload) =>
-    request<AdminProduct>(`/api/admin/products/${id}`, { method: 'PUT', ...jsonBody(payload) }),
+    request<AdminProduct>(`/admin/products/${id}`, { method: 'PUT', ...jsonBody(payload) }, { auth: true }),
   setProductActive: (id: number, active: boolean) =>
-    request<void>(`/api/admin/products/${id}/active`, {
-      method: 'PATCH',
-      ...jsonBody({ active }),
-    }),
+    request<void>(
+      `/admin/products/${id}/active`,
+      { method: 'PATCH', ...jsonBody({ active }) },
+      { auth: true },
+    ),
   addVariant: (productId: number, payload: VariantWritePayload) =>
-    request<void>(`/api/admin/products/${productId}/variants`, {
-      method: 'POST',
-      ...jsonBody(payload),
-    }),
+    request<void>(
+      `/admin/products/${productId}/variants`,
+      { method: 'POST', ...jsonBody(payload) },
+      { auth: true },
+    ),
   updateVariant: (productId: number, variantId: number, payload: VariantWritePayload) =>
-    request<void>(`/api/admin/products/${productId}/variants/${variantId}`, {
-      method: 'PUT',
-      ...jsonBody(payload),
-    }),
+    request<void>(
+      `/admin/products/${productId}/variants/${variantId}`,
+      { method: 'PUT', ...jsonBody(payload) },
+      { auth: true },
+    ),
   deleteVariant: (productId: number, variantId: number) =>
-    request<void>(`/api/admin/products/${productId}/variants/${variantId}`, { method: 'DELETE' }),
+    request<void>(
+      `/admin/products/${productId}/variants/${variantId}`,
+      { method: 'DELETE' },
+      { auth: true },
+    ),
   uploadImage: (productId: number, file: File, altText: string | null, sortOrder: number) => {
     const body = new FormData();
     body.append('file', file);
@@ -152,35 +191,58 @@ export const api = {
       body.append('altText', altText);
     }
     body.append('sortOrder', String(sortOrder));
-    return request<void>(`/api/admin/products/${productId}/images`, { method: 'POST', body });
+    return request<void>(
+      `/admin/products/${productId}/images`,
+      { method: 'POST', body },
+      { auth: true },
+    );
   },
   deleteImage: (productId: number, imageId: number) =>
-    request<void>(`/api/admin/products/${productId}/images/${imageId}`, { method: 'DELETE' }),
+    request<void>(
+      `/admin/products/${productId}/images/${imageId}`,
+      { method: 'DELETE' },
+      { auth: true },
+    ),
 
   // --- Admin shipping and settings ---
-  listShippingRates: () => request<ShippingRate[]>('/api/admin/shipping-rates'),
+  listShippingRates: () => request<ShippingRate[]>('/admin/shipping-rates', {}, { auth: true }),
   updateShippingRate: (id: number, fee: number, isEnabled: boolean) =>
-    request<void>(`/api/admin/shipping-rates/${id}`, {
-      method: 'PUT',
-      ...jsonBody({ fee, isEnabled }),
-    }),
+    request<void>(
+      `/admin/shipping-rates/${id}`,
+      { method: 'PUT', ...jsonBody({ fee, isEnabled }) },
+      { auth: true },
+    ),
   // --- Admin delivery cities (reference list; shipping fees stay per governorate) ---
   listAdminCities: (governorate: string) =>
-    request<AdminCity[]>(`/api/admin/cities?governorate=${encodeURIComponent(governorate)}`),
+    request<AdminCity[]>(
+      `/admin/cities?governorate=${encodeURIComponent(governorate)}`,
+      {},
+      { auth: true },
+    ),
   createCity: (governorate: string, name: string) =>
-    request<AdminCity>('/api/admin/cities', { method: 'POST', ...jsonBody({ governorate, name }) }),
+    request<AdminCity>(
+      '/admin/cities',
+      { method: 'POST', ...jsonBody({ governorate, name }) },
+      { auth: true },
+    ),
   updateCity: (id: number, name: string, isEnabled: boolean) =>
-    request<AdminCity>(`/api/admin/cities/${id}`, {
-      method: 'PUT',
-      ...jsonBody({ name, isEnabled }),
-    }),
+    request<AdminCity>(
+      `/admin/cities/${id}`,
+      { method: 'PUT', ...jsonBody({ name, isEnabled }) },
+      { auth: true },
+    ),
   moveCity: (id: number, direction: 'up' | 'down') =>
-    request<void>(`/api/admin/cities/${id}/move`, { method: 'PUT', ...jsonBody({ direction }) }),
+    request<void>(
+      `/admin/cities/${id}/move`,
+      { method: 'PUT', ...jsonBody({ direction }) },
+      { auth: true },
+    ),
   deleteCity: (id: number) =>
-    request<void>(`/api/admin/cities/${id}`, { method: 'DELETE' }),
+    request<void>(`/admin/cities/${id}`, { method: 'DELETE' }, { auth: true }),
   updateFreeShippingThreshold: (minItems: number) =>
-    request<void>('/api/admin/store-settings/free-shipping-threshold', {
-      method: 'PUT',
-      ...jsonBody({ minItems }),
-    }),
+    request<void>(
+      '/admin/store-settings/free-shipping-threshold',
+      { method: 'PUT', ...jsonBody({ minItems }) },
+      { auth: true },
+    ),
 };
