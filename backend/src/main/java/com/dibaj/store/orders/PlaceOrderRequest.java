@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 public record PlaceOrderRequest(
     @NotNull Long productId,
@@ -19,8 +20,12 @@ public record PlaceOrderRequest(
     // Optional second phone — same rule if provided
     @Pattern(regexp = "^\\d{11}$", message = "Alt phone must be 11 digits") String customerPhoneAlt,
 
-    @NotBlank String governorate,
-    @NotBlank String city,
+    @NotBlank @Size(max = 100) String governorate,
+
+    // One of the city names offered for that governorate, or the free text the
+    // customer typed after choosing "غير ذلك". Never used for pricing.
+    @NotBlank @Size(max = 120) String city,
+
     @NotBlank String deliveryAddress,
     String notes                  // optional
 ) {}

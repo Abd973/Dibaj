@@ -50,6 +50,7 @@ public class SecurityConfig {
                 // Public read endpoints
                 .requestMatchers(HttpMethod.GET, "/api/products", "/api/products/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/shipping-rates").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/cities").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/images/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/store-settings/free-shipping-threshold").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/orders").permitAll()
