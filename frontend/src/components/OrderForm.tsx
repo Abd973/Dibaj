@@ -409,9 +409,13 @@ export default function OrderForm({ product, rates, freeShippingMinItems }: Orde
             onChange={(event) => changeGovernorate(event.target.value)}
           >
             <option value="">اختر المحافظة</option>
+            {/*
+              Names only: the fee for the chosen governorate is shown once, in
+              the totals block under the form, not next to every option.
+            */}
             {rates.map((rate) => (
               <option key={rate.id} value={rate.governorate}>
-                {rate.governorate} — {formatPrice(rate.fee)}
+                {rate.governorate}
               </option>
             ))}
           </select>
