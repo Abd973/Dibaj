@@ -252,8 +252,9 @@ Confirm these before the relevant feature is implemented:
 - ~~Authentication strategy for the admin dashboard~~ — decided: Supabase Auth, one seller account, verified by every admin function.
 - ~~Image upload/storage approach~~ — decided: Supabase Storage, with the bucket URL stored on the product image row.
 - ~~ORM and migration choices~~ — decided: SQL migrations run with the Supabase CLI; no ORM. Business logic lives in Edge Functions, simple public reads may use PostgREST.
-- Supabase plan (Free vs Pro) and custom domain: Free pauses after a week idle, Pro is $25/month.
-- Final hosting plan, custom domain, and budget.
+- Supabase plan (Free vs Pro): Free pauses after a week idle, Pro is $25/month.
+- Final hosting plan and budget.
+- ~~Custom domain~~ — decided: `dibaj.trade` (plus `www.dibaj.trade`) is served by Vercel. Any origin the storefront is served from must also be listed in the Edge Function's `ALLOWED_ORIGINS` secret; otherwise the page loads but every API call is blocked by CORS.
 - Whether a privacy policy/terms page is needed before launch.
 
 ## 17. Instructions for AI Coding Agents
