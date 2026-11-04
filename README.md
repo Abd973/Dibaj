@@ -60,12 +60,17 @@ Database and function:
 ```bash
 npx supabase link --project-ref <ref>          # already done for this project
 npx supabase db push                           # applies migrations
-npx supabase secrets set ALLOWED_ORIGINS=https://<your-app>.vercel.app
+npx supabase secrets set ALLOWED_ORIGINS=https://dibaj.trade,https://www.dibaj.trade,https://dibaj-tau.vercel.app
 npx supabase functions deploy api
 ```
 
 `ALLOWED_ORIGINS` (comma separated) narrows CORS; without it the function only
-allows localhost, so the deployed site's browser calls will be rejected.
+allows localhost, so the deployed site's browser calls will be rejected. It is a
+function secret, so `secrets set` takes effect without redeploying, but every
+public origin the storefront is served from must be listed — currently the custom
+domain `https://dibaj.trade` (and its `www` host) plus the `*.vercel.app` URL.
+Add a new entry here whenever another domain is pointed at the frontend, or that
+domain will load the page yet fail every API call with "تعذر الاتصال بالخادم".
 
 **Create the seller account.** Supabase Dashboard → Authentication → Users → Add
 user (email + password), then allow-list it:
@@ -106,4 +111,5 @@ Supabase Free covers 500 MB of database, 1 GB of file storage, 5 GB of egress an
 - Add the seller account and its `admins` row.
 - Add products, variants and photos, then place a test order and check it in the
   dashboard.
-- Set `ALLOWED_ORIGINS` to the real Vercel domain and redeploy the function.
+- Confirm `ALLOWED_ORIGINS` lists every origin the site is served from
+  (`https://dibaj.trade`, `https://www.dibaj.trade`, the Vercel URL).

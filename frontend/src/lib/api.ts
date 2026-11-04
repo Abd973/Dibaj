@@ -138,6 +138,15 @@ export const api = {
     if (error) {
       throw new ApiError('بيانات الدخول غير صحيحة.', 401);
     }
+
+    // A Supabase session is not authorization: confirm the allow-list before
+    // handing the dashboard a logged-in state it cannot actually use.
+    try {
+      await request<{ email: string }>('/admin/me', {}, { auth: true });
+    } catch (cause) {
+      await supabase.auth.signOut();
+      throw cause;
+    }
   },
   logout: async () => {
     await supabase.auth.signOut();
