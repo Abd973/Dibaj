@@ -30,7 +30,7 @@ export default function ReviewsSection({ reviews }: ReviewSectionProps) {
 
         <ul className="reviews__list">
           {reviews.map((review, index) => (
-            <li key={`${review.name}-${index}`}>
+            <li key={`${index}`}>
               <figure className="review-card">
                 {review.image && (
                   // Feedback screenshots are small in a card, so the image opens
@@ -40,7 +40,7 @@ export default function ReviewsSection({ reviews }: ReviewSectionProps) {
                     href={review.image}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`عرض صورة رأي ${review.name}`}
+                    aria-label="عرض صورة رأي العميل"
                   >
                     <img
                       className="review-card__image"
@@ -51,11 +51,8 @@ export default function ReviewsSection({ reviews }: ReviewSectionProps) {
                   </a>
                 )}
 
-                {review.text && (
-                  <blockquote className="review-card__quote">{review.text}</blockquote>
-                )}
 
-                <figcaption className="review-card__name">{review.name}</figcaption>
+                <figcaption className="review-card__name">العميل</figcaption>
               </figure>
             </li>
           ))}
