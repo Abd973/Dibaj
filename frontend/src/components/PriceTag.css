@@ -1,0 +1,21 @@
+.price-tag {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35em;
+}
+
+/* The «بدل» connector stays quiet so the two amounts read as a pair. */
+.price-tag__instead {
+  font-size: 0.78em;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+.price-tag__was {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--color-muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}

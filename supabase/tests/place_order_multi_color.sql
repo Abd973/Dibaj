@@ -33,6 +33,7 @@ create table storage.buckets (
 -- Paths are relative to the repository root; run psql from there.
 \i supabase/migrations/20261103090000_init_schema.sql
 \i supabase/migrations/20261107090000_multi_color_orders.sql
+\i supabase/migrations/20261108090000_product_compare_at_price.sql
 
 -- ---------------------------------------------------------------- fixtures
 insert into public.products (id, name, price, is_active)
@@ -231,6 +232,32 @@ begin
         raise exception 'FAIL partial write: %/% -> %/%', orders_before, items_before, orders_after, items_after;
     end if;
     raise notice 'ok: failed order leaves no rows behind';
+end $$;
+
+-- ------------------------------------------------------- compare-at price
+-- The crossed-out «بدل» price is display-only and must beat the charged price.
+update public.products set compare_at_price = 900.00 where id = 1;
+
+select pg_temp.expect_error(
+    'compare-at price below the charged price is rejected',
+    'new row for relation "products" violates check constraint "chk_products_compare_at_price"',
+    $sql$update public.products set compare_at_price = 400.00 where id = 1$sql$
+);
+
+-- Two scarves at 500 still cost 1000, even though the card shows «500 بدل 900».
+do $$
+declare o public.orders; line record;
+begin
+    perform public.place_order(1, '[{"variantId":1,"quantity":2}]'::jsonb,
+        'عميل تجريبي', '01012345678', null, 'القاهرة', 'مدينة نصر', 'شارع 9', null);
+
+    select * into o from public.orders order by id desc limit 1;
+    select * into line from public.order_items where order_id = o.id;
+
+    if line.unit_price <> 500.00 or o.subtotal <> 1000.00 then
+        raise exception 'FAIL compare-at leaked into the order: %, %', line.unit_price, o.subtotal;
+    end if;
+    raise notice 'ok: orders charge the normal price, never the compare-at price';
 end $$;
 
 -- ------------------------------------------------- totals always reconcile

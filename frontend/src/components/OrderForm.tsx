@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import type { Product } from '../types/product';
 import type { City, ShippingRate } from '../types/order';
 import { formatPrice } from '../lib/format';
+import PriceTag from './PriceTag';
 import { api, ApiError, resolveImageUrl } from '../lib/api';
 import './OrderForm.css';
 
@@ -368,7 +369,9 @@ export default function OrderForm({
         />
         <div>
           <h3 className="order-form__name">{product.name}</h3>
-          <p className="order-form__price">{formatPrice(product.price)}</p>
+          <p className="order-form__price">
+            <PriceTag price={product.price} compareAtPrice={product.compareAtPrice} />
+          </p>
         </div>
       </div>
 

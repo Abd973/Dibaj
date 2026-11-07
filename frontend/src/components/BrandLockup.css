@@ -1,0 +1,100 @@
+/* Shared brand lockup: mark, gold serif wordmark, spaced sans descriptor. */
+
+.brand-lockup {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1;
+  text-align: center;
+}
+
+.brand-lockup__mark {
+  height: 28px;
+  width: auto;
+  object-fit: contain;
+}
+
+/*
+ * Metallic gold: the gradient is painted into the glyphs and a soft shadow sits
+ * underneath, which reads as an engraved metal wordmark. The Latin word is set
+ * LTR so its trailing letter-space can be balanced by the matching start
+ * padding — otherwise the extra tracking makes it look off-centre.
+ */
+.brand-lockup__name {
+  direction: ltr;
+  font-family: var(--font-wordmark);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  padding-inline-start: 0.14em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #f9edc4 0%, #dcb85f 36%, #a97a2e 66%, #f3da93 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 1px rgba(35, 26, 22, 0.45));
+}
+
+/* Older browsers without text clipping still get a solid gold wordmark. */
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+  .brand-lockup__name {
+    color: var(--color-accent);
+    filter: none;
+  }
+}
+
+.brand-lockup__tagline {
+  direction: ltr;
+  font-family: var(--font-wordmark-sub);
+  font-size: 5px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  padding-inline-start: 0.22em;
+  text-transform: uppercase;
+  color: var(--brand-tagline-color, var(--color-text));
+}
+
+/* Footer variant: larger mark, same gold wordmark, light subtitle because the
+   footer is dark maroon and dark charcoal would disappear on it. */
+.brand-lockup--footer .brand-lockup__mark {
+  height: 44px;
+}
+
+.brand-lockup--footer .brand-lockup__name {
+  font-size: 26px;
+}
+
+.brand-lockup--footer .brand-lockup__tagline {
+  font-size: 8.5px;
+  color: #e3cfc9;
+}
+
+@media (min-width: 720px) {
+  .brand-lockup__mark {
+    height: 34px;
+  }
+
+  .brand-lockup__name {
+    font-size: 26px;
+  }
+
+  .brand-lockup__tagline {
+    font-size: 8.5px;
+    letter-spacing: 0.26em;
+    padding-inline-start: 0.26em;
+  }
+}
+
+/* Very narrow phones: tighten the descriptor so it cannot reach the contact icons. */
+@media (max-width: 359px) {
+  .brand-lockup__name {
+    font-size: 18px;
+  }
+
+  .brand-lockup__tagline {
+    font-size: 6px;
+    letter-spacing: 0.16em;
+    padding-inline-start: 0.16em;
+  }
+}

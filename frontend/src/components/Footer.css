@@ -5,10 +5,6 @@
   padding-top: var(--space-6);
 }
 
-.site-footer__tagline {
-  color: #e3cfc9;
-}
-
 .site-footer__inner {
   display: flex;
   flex-wrap: wrap;
@@ -24,25 +20,11 @@
   gap: var(--space-3);
 }
 
-.site-footer__logo {
-  height: 48px;
-  width: auto;
-  object-fit: contain;
-  /* The mark is dark ink on transparency; force it to solid white
-     so it reads against the dark footer. */
+/* The mark is dark ink on transparency; force it to solid white so it reads
+   against the dark footer. The shared lockup supplies the sizes and typography. */
+.site-footer__brand .brand-lockup__mark {
   filter: brightness(0) invert(1);
   opacity: 0.92;
-}
-
-.site-footer__name {
-  font-family: var(--font-heading);
-  font-size: 19px;
-  font-weight: 700;
-}
-
-.site-footer__tagline {
-  color: #e3cfc9;
-  font-size: 15px;
 }
 
 .site-footer__heading {

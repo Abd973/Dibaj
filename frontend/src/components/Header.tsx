@@ -1,4 +1,5 @@
 import { store, whatsappLink } from '../config';
+import BrandLockup from './BrandLockup';
 import { MessengerIcon, WhatsAppIcon } from './ContactIcons';
 import './Header.css';
 
@@ -7,14 +8,7 @@ export default function Header() {
     <header className="site-header">
       <div className="container site-header__inner">
         <a href="#/" className="site-header__brand" aria-label={store.nameAr}>
-          <img
-            src="/logo-dibaj.png"
-            alt={store.nameAr}
-            className="site-header__logo"
-            width="30"
-            height="36"
-          />
-          <span className="site-header__name">{store.nameEn}</span>
+          <BrandLockup />
         </a>
 
         <nav className="site-header__nav" aria-label="تواصل معنا">

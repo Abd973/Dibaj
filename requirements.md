@@ -60,6 +60,7 @@ There is one protected admin account in the initial version. Public admin regist
 - Products may have options such as model, color, or size when relevant.
 - A product can have multiple images if needed.
 - Product information should include at least a name, description, price, and active/inactive availability; images and variants are supported where relevant.
+- A product may also have an optional "before discount" price that the seller enters in the dashboard. When it is set and higher than the normal price, the storefront shows it crossed out after «بدل» next to the charged price, e.g. «750 بدل 850». Only the normal price is ever charged or snapshotted on an order, and the seller can leave the second price empty to show a single price.
 - Only active/available products should be purchasable.
 - Product content must be manageable through the admin dashboard; routine changes should not require editing source code.
 - Known gap: the storefront's marketing copy (detail cards, FAQ answers) currently lives in the frontend config file and needs a deploy to change. Per-product description, price, photos and colours are admin-managed. Moving the marketing copy into the dashboard is a follow-up, not a blocker.

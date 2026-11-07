@@ -17,6 +17,8 @@ export interface AdminProduct {
   name: string;
   description: string;
   price: number;
+  /** Optional crossed-out "before" price; null means no offer. */
+  compareAtPrice: number | null;
   isActive: boolean;
   variants: AdminProductVariant[];
   images: AdminProductImage[];
@@ -26,6 +28,8 @@ export interface ProductWritePayload {
   name: string;
   description: string;
   price: number;
+  /** null clears the offer; otherwise must be greater than `price`. */
+  compareAtPrice: number | null;
   isActive: boolean;
 }
 

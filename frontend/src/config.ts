@@ -2,6 +2,8 @@ export const store = {
   nameAr: 'ديباج',
   nameEn: 'Dibaj',
   tagline: 'شالات أنيقة باكستانية',
+  /** English descriptor shown under the wordmark, styled in all caps. */
+  taglineEn: 'Pakistani Luxury',
   /**
    * Temporary contact placeholders.
    * TODO: fill these with the real seller contact details before launch.
@@ -135,11 +137,11 @@ export const customerReviews: readonly CustomerReview[] = [
   // The section only appears when this list has at least one entry. Replace the
   // example below with your real feedback, then drop the photo in `public/reviews/`:
   {
-    image: '/reviews/1.jpg',
+    image: '/reviews/5.jpg',
     imageAlt: 'صورة من رسالة العميلة',
   },
   {
-    image: '/reviews/2.jpg',
+    image: '/reviews/8.jpg',
     imageAlt: 'صورة من رسالة العميلة',
   },
   {
@@ -151,7 +153,7 @@ export const customerReviews: readonly CustomerReview[] = [
     imageAlt: 'صورة من رسالة العميلة',
   },
   {
-    image: '/reviews/5.jpg',
+    image: '/reviews/1.jpg',
     imageAlt: 'صورة من رسالة العميلة',
   },
   {
@@ -163,7 +165,7 @@ export const customerReviews: readonly CustomerReview[] = [
     imageAlt: 'صورة من رسالة العميلة',
   },
   {
-    image: '/reviews/8.jpg',
+    image: '/reviews/2.jpg',
     imageAlt: 'صورة من رسالة العميلة',
   }
 ];
