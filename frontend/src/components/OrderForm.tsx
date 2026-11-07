@@ -240,9 +240,7 @@ export default function OrderForm({
       <div className="order-form">
         <div className="order-form__success" role="status">
           <h3 className="order-form__success-title">تم استلام طلبك</h3>
-          {/* <p>
-            رقم الطلب: <strong dir="ltr">{orderReference}</strong>
-          </p> */}
+
           <p>سنتواصل معك في أقرب وقت لتأكيد الطلب وتفاصيل التوصيل.</p>
           <button
             type="button"
