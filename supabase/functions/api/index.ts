@@ -284,17 +284,42 @@ async function placeOrder(req: Request): Promise<Result> {
   const productId = int(payload.productId)
   if (productId === null || productId < 1) fields.productId = 'يرجى اختيار المنتج.'
 
-  let variantId: number | null = null
-  if (payload.variantId !== null && payload.variantId !== undefined) {
-    variantId = int(payload.variantId)
-    if (variantId === null) fields.variantId = 'الخيار غير صالح.'
-  }
+  // A line per chosen colour: [{ variantId, quantity }]. The form sends only the
+  // colours the customer actually wanted, so an empty list is a real error.
+  const rawItems = Array.isArray(payload.items) ? payload.items : []
+  const items: { variantId: number | null; quantity: number }[] = []
+  let pieces = 0
 
-  const quantity = int(payload.quantity)
-  if (quantity === null || quantity < 1) {
-    fields.quantity = 'الكمية يجب أن تكون 1 على الأقل.'
-  } else if (quantity > 999) {
-    fields.quantity = 'الكمية أكبر من المسموح.'
+  if (rawItems.length === 0) {
+    fields.items = 'يرجى اختيار لون واحد على الأقل.'
+  } else if (rawItems.length > 20) {
+    fields.items = 'عدد الألوان أكبر من المسموح.'
+  } else {
+    for (const entry of rawItems) {
+      const item = (entry ?? {}) as Row
+
+      const quantity = int(item.quantity)
+      if (quantity === null || quantity < 1 || quantity > 999) {
+        fields.items = 'الكمية يجب أن تكون بين 1 و999.'
+        break
+      }
+
+      let variantId: number | null = null
+      if (item.variantId !== null && item.variantId !== undefined) {
+        variantId = int(item.variantId)
+        if (variantId === null || variantId < 1) {
+          fields.items = 'الخيار غير صالح.'
+          break
+        }
+      }
+
+      pieces += quantity
+      items.push({ variantId, quantity })
+    }
+
+    if (!fields.items && pieces > 9999) {
+      fields.items = 'الكمية أكبر من المسموح.'
+    }
   }
 
   const customerName = text(payload.customerName)
@@ -330,8 +355,7 @@ async function placeOrder(req: Request): Promise<Result> {
 
   const { data: reference, error } = await db.rpc('place_order', {
     p_product_id: productId,
-    p_variant_id: variantId,
-    p_quantity: quantity,
+    p_items: items,
     p_customer_name: customerName,
     p_customer_phone: customerPhone,
     p_customer_phone_alt: altPhoneRaw || null,
@@ -343,13 +367,30 @@ async function placeOrder(req: Request): Promise<Result> {
 
   if (error) {
     const messages: Record<string, string> = {
-      invalid_quantity: 'الكمية يجب أن تكون 1 على الأقل.',
+      empty_items: 'يرجى اختيار لون واحد على الأقل.',
+      too_many_items: 'عدد الألوان أكبر من المسموح.',
+      invalid_items: 'بيانات الألوان غير صالحة.',
+      invalid_quantity: 'الكمية يجب أن تكون بين 1 و999.',
       product_unavailable: 'هذا المنتج غير متوفر حاليًا.',
-      variant_unavailable: 'هذا الخيار غير متوفر حاليًا.',
+      variant_unavailable: 'أحد الألوان المختارة غير متوفر حاليًا.',
+      variant_required: 'يرجى اختيار اللون.',
       destination_unavailable: 'الشحن إلى هذه المحافظة غير متاح حاليًا.',
     }
+    // Colours are one form field, so the UI shows these beside the colour list
+    // instead of only as a banner above the submit button.
+    const ITEM_ERRORS = [
+      'empty_items',
+      'too_many_items',
+      'invalid_items',
+      'variant_required',
+      'variant_unavailable',
+    ]
+
     const key = Object.keys(messages).find((code) => String(error.message).includes(code))
-    if (key) throw new HttpError(422, messages[key])
+    if (key) {
+      const fields = ITEM_ERRORS.includes(key) ? { items: messages[key] } : undefined
+      throw new HttpError(422, messages[key], fields)
+    }
     internal('place_order', error)
   }
 
@@ -366,7 +407,31 @@ async function listOrders(): Promise<Row[]> {
     .select('id,order_reference,customer_name,customer_phone,governorate,total,status,created_at')
     .order('created_at', { ascending: false })
 
-  return requireRows('orders', data, error).map((order) => ({
+  const orders = requireRows('orders', data, error)
+
+  // The seller packs by colour, so the list names what was ordered. One extra
+  // query for the whole page keeps this independent of how many orders exist.
+  const summary = new Map<number, string[]>()
+
+  if (orders.length > 0) {
+    const { data: items, error: itemsError } = await db
+      .from('order_items')
+      .select('order_id,product_name,variant_name,quantity')
+      .in(
+        'order_id',
+        orders.map((order) => order.id),
+      )
+      .order('id')
+
+    for (const item of requireRows('order items', items, itemsError)) {
+      const line = `${item.variant_name ?? item.product_name} × ${item.quantity}`
+      const lines = summary.get(item.order_id) ?? []
+      lines.push(line)
+      summary.set(item.order_id, lines)
+    }
+  }
+
+  return orders.map((order) => ({
     id: order.id,
     orderReference: order.order_reference,
     customerName: order.customer_name,
@@ -375,6 +440,7 @@ async function listOrders(): Promise<Row[]> {
     total: Number(order.total),
     status: order.status,
     createdAt: order.created_at,
+    itemsSummary: (summary.get(order.id) ?? []).join('، '),
   }))
 }
 

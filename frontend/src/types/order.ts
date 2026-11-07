@@ -32,6 +32,8 @@ export interface OrderSummary {
   total: number;
   status: OrderStatus;
   createdAt: string;
+  /** e.g. "أحمر × 1، بيج × 2" so the seller sees the colours without opening it. */
+  itemsSummary: string;
 }
 
 export interface OrderItemDetail {
@@ -60,11 +62,17 @@ export interface OrderDetail {
   items: OrderItemDetail[];
 }
 
+/** One chosen colour and how many pieces of it. */
+export interface OrderLinePayload {
+  variantId: number | null;
+  quantity: number;
+}
+
 /** What the browser sends. Prices and totals are recalculated by the server. */
 export interface PlaceOrderPayload {
   productId: number;
-  variantId: number | null;
-  quantity: number;
+  /** One entry per chosen colour; a product without colours sends a single line. */
+  items: OrderLinePayload[];
   customerName: string;
   customerPhone: string;
   customerPhoneAlt: string | null;

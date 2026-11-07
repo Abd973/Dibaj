@@ -57,6 +57,9 @@ export default function OrdersPanel() {
                 <p className="order-row__name">
                   {order.customerName} · <span dir="ltr">{order.customerPhone}</span>
                 </p>
+                {order.itemsSummary && (
+                  <p className="order-row__items">{order.itemsSummary}</p>
+                )}
                 <p className="admin-muted">
                   {order.governorate} · {formatDateTime(order.createdAt)}
                 </p>

@@ -17,8 +17,8 @@ export default function Footer() {
             height="48"
           />
           <div>
-            <p className="site-footer__name">{store.nameAr}</p>
-            <p className="site-footer__tagline">{store.tagline}</p>
+            {/* <p className="site-footer__name">{store.nameAr}</p> */}
+            {/* <p className="site-footer__tagline">{store.tagline}</p> */}
           </div>
         </div>
 
@@ -53,7 +53,7 @@ export default function Footer() {
         <p dir="ltr">
           <bdi dir="ltr">© {currentYear}</bdi>
           {" "}
-          <bdi dir="rtl">مكتب صناع الجودة.</bdi>
+          <bdi dir="rtl"> مكتب صناع الجودة للتوريدات.</bdi>  
         </p>
       </div>
     </footer>

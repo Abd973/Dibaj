@@ -1,0 +1,61 @@
+/* «آراء العملاء» — one card per piece of real customer feedback. */
+
+.reviews__title {
+  text-align: center;
+  margin-bottom: var(--space-5);
+}
+
+.reviews__list {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.review-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+}
+
+.review-card__media {
+  display: block;
+}
+
+/* `contain`, not `cover`: a feedback screenshot must not lose its text. */
+.review-card__image {
+  width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+}
+
+.review-card__quote {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.review-card__name {
+  margin-top: auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+@media (min-width: 720px) {
+  .reviews__list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

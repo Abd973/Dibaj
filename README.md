@@ -22,8 +22,9 @@ frontend.
   submission) need no token.
 - **Admin routes** verify the Supabase Auth JWT *and* that the user is listed in
   `public.admins`. A valid session alone is not enough.
-- **Order placement** calls `place_order()` in Postgres, so the order and its item
-  are written in one transaction and every price comes from the database.
+- **Order placement** calls `place_order()` in Postgres, so the order and its
+  items (one per ordered colour) are written in one transaction and every price
+  comes from the database.
 - **Row Level Security** is on everywhere. The anon key can read only active
   products, enabled shipping rates/cities, and the settings row; orders, order
   items and the admin list are unreadable to it. Only the service role behind the
@@ -52,6 +53,21 @@ cp .env.example .env.local
 npm install
 npm run dev                 # http://localhost:5173  (admin at #/admin)
 ```
+
+## Tests
+
+`supabase/tests/place_order_multi_color.sql` exercises the order function end to
+end — per-colour quantities, duplicate-colour folding, free shipping on total
+pieces, the price snapshot, every rejection path, and that anon cannot execute
+it. It needs only a scratch Postgres database, no Supabase project or Docker:
+
+```bash
+createdb dibaj_test
+psql -d dibaj_test -v ON_ERROR_STOP=1 -f supabase/tests/place_order_multi_color.sql
+```
+
+It prints `ALL TESTS PASSED` on success. Run it from the repository root so the
+relative `\i` paths to the migrations resolve, and drop the database afterwards.
 
 ## Deploy
 
@@ -112,5 +128,9 @@ Supabase Free covers 500 MB of database, 1 GB of file storage, 5 GB of egress an
 - Add the seller account and its `admins` row.
 - Add products, variants and photos, then place a test order and check it in the
   dashboard.
+- Add real customer feedback to `customerReviews` in `frontend/src/config.ts` and
+  put the photos in `frontend/public/reviews/`. The «آراء العملاء» section stays
+  hidden until that list has at least one entry, so the page is unchanged until
+  real feedback exists. Never add an invented review.
 - Confirm `ALLOWED_ORIGINS` lists every origin the site is served from
   (`https://dibaj.trade`, `https://www.dibaj.trade`, the Vercel URL).

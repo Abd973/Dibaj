@@ -18,8 +18,11 @@ interface OrderFormProps {
 }
 
 interface OrderFormValues {
-  variantId: string;
-  quantity: string;
+  /**
+   * Pieces per colour, keyed by variant id; 0 means "not ordering this colour".
+   * A product without colours uses the single NO_VARIANT key instead.
+   */
+  quantities: Record<string, number>;
   name: string;
   phone: string;
   phoneAlt: string;
@@ -31,17 +34,30 @@ interface OrderFormValues {
   notes: string;
 }
 
-type OrderFormErrors = Partial<Record<keyof OrderFormValues, string>>;
+/** `items` covers the colour list and quantities, which are one logical field. */
+type OrderFormField =
+  | 'items'
+  | 'name'
+  | 'phone'
+  | 'phoneAlt'
+  | 'governorate'
+  | 'city'
+  | 'address'
+  | 'notes';
+
+type OrderFormErrors = Partial<Record<OrderFormField, string>>;
 
 const PHONE_PATTERN = /^\d{11}$/;
 
 /** Select value for "my city is not in the list": the customer then types it. */
 const OTHER_CITY = '__other__';
 
+/** Key used for the quantity of a product that has no colour variants. */
+const NO_VARIANT = 'none';
+
 /** Maps backend field-error names onto the form's own field names. */
-const SERVER_FIELD_MAP: Record<string, keyof OrderFormValues> = {
-  variantId: 'variantId',
-  quantity: 'quantity',
+const SERVER_FIELD_MAP: Record<string, OrderFormField> = {
+  items: 'items',
   customerName: 'name',
   customerPhone: 'phone',
   customerPhoneAlt: 'phoneAlt',
@@ -52,9 +68,21 @@ const SERVER_FIELD_MAP: Record<string, keyof OrderFormValues> = {
 };
 
 function initialValues(product: Product): OrderFormValues {
+  // One piece of the first colour to start with; the rest sit at zero so the
+  // customer only adds the colours they actually want.
+  const quantities: Record<string, number> = {};
+  product.variants.forEach((variant) => {
+    quantities[String(variant.id)] = 0;
+  });
+
+  if (product.variants.length > 0) {
+    quantities[String(product.variants[0].id)] = 1;
+  } else {
+    quantities[NO_VARIANT] = 1;
+  }
+
   return {
-    variantId: product.variants.length > 0 ? String(product.variants[0].id) : '',
-    quantity: '1',
+    quantities,
     name: '',
     phone: '',
     phoneAlt: '',
@@ -78,9 +106,16 @@ function validate(values: OrderFormValues, product: Product): OrderFormErrors {
   if (values.phoneAlt.trim() && !PHONE_PATTERN.test(values.phoneAlt.trim())) {
     errors.phoneAlt = 'رقم الهاتف الإضافي يجب أن يكون 11 رقمًا.';
   }
-  if (product.variants.length > 0 && !values.variantId) {
-    errors.variantId = 'يرجى اختيار اللون.';
+  const pieces = piecesOrdered(values);
+  if (pieces < 1) {
+    errors.items =
+      product.variants.length > 0
+        ? 'يرجى اختيار لون واحد على الأقل.'
+        : 'الكمية يجب أن تكون 1 على الأقل.';
+  } else if (pieces > 9999) {
+    errors.items = 'الكمية أكبر من المسموح.';
   }
+
   if (!values.governorate) {
     errors.governorate = 'يرجى اختيار المحافظة.';
   }
@@ -93,12 +128,58 @@ function validate(values: OrderFormValues, product: Product): OrderFormErrors {
     errors.address = 'يرجى إدخال العنوان بالتفصيل.';
   }
 
-  const quantity = Number(values.quantity);
-  if (!Number.isInteger(quantity) || quantity < 1) {
-    errors.quantity = 'الكمية يجب أن تكون 1 على الأقل.';
-  }
-
   return errors;
+}
+
+function piecesOrdered(values: OrderFormValues): number {
+  return Object.values(values.quantities).reduce((sum, quantity) => sum + quantity, 0);
+}
+
+interface QuantityStepperProps {
+  /** Colour name for the accessible labels; omitted for a product without colours. */
+  name?: string;
+  quantity: number;
+  onChange: (next: number) => void;
+}
+
+/** 0..999 stepper. Zero is a valid state: it means "not this colour". */
+function QuantityStepper({ name, quantity, onChange }: QuantityStepperProps) {
+  const label = name ? `كمية ${name}` : 'الكمية';
+
+  return (
+    <div className="quantity-stepper" role="group" aria-label={label}>
+      <button
+        type="button"
+        className="quantity-stepper__btn"
+        aria-label={`تقليل ${label}`}
+        onClick={() => onChange(quantity - 1)}
+        disabled={quantity <= 0}
+      >
+        −
+      </button>
+      <input
+        className="field__input quantity-stepper__input"
+        type="number"
+        inputMode="numeric"
+        min="0"
+        max="999"
+        step="1"
+        dir="ltr"
+        value={quantity}
+        aria-label={label}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+      <button
+        type="button"
+        className="quantity-stepper__btn"
+        aria-label={`زيادة ${label}`}
+        onClick={() => onChange(quantity + 1)}
+        disabled={quantity >= 999}
+      >
+        +
+      </button>
+    </div>
+  );
 }
 
 export default function OrderForm({
@@ -148,21 +229,42 @@ export default function OrderForm({
   }, [values.governorate]);
 
   const image = product.images[0];
-  const quantity = Math.max(1, Number(values.quantity) || 1);
-  const subtotal = product.price * quantity;
+
+  // Only colours with a quantity above zero become order lines.
+  const lines = product.variants
+    .map((variant) => ({
+      key: String(variant.id),
+      name: variant.name,
+      quantity: values.quantities[String(variant.id)] ?? 0,
+    }))
+    .filter((line) => line.quantity > 0);
+
+  const pieces =
+    product.variants.length > 0
+      ? lines.reduce((sum, line) => sum + line.quantity, 0)
+      : (values.quantities[NO_VARIANT] ?? 0);
+
+  const subtotal = product.price * pieces;
 
   const selectedRate = rates.find((rate) => rate.governorate === values.governorate);
-  const freeShipping = freeShippingMinItems > 0 && quantity >= freeShippingMinItems;
+  // The promotion counts every ordered piece, whatever the mix of colours.
+  const freeShipping = freeShippingMinItems > 0 && pieces >= freeShippingMinItems;
   const shippingFee = selectedRate ? (freeShipping ? 0 : selectedRate.fee) : null;
   const total = subtotal + (shippingFee ?? 0);
 
-  function update(key: keyof OrderFormValues, value: string) {
+  function update(key: Exclude<OrderFormField, 'items'>, value: string) {
     setValues((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined }));
   }
 
-  function setQuantity(next: number) {
-    update('quantity', String(Math.max(1, next)));
+  /** Clamped to 0..999; zero simply drops the colour from the order. */
+  function setQuantity(variantKey: string, next: number) {
+    const clamped = Math.min(999, Math.max(0, Math.floor(next)));
+    setValues((prev) => ({
+      ...prev,
+      quantities: { ...prev.quantities, [variantKey]: Number.isFinite(clamped) ? clamped : 0 },
+    }));
+    setErrors((prev) => ({ ...prev, items: undefined }));
   }
 
   /** Changing the governorate invalidates the chosen city. */
@@ -205,8 +307,10 @@ export default function OrderForm({
     try {
       const confirmation = await api.placeOrder({
         productId: product.id,
-        variantId: product.variants.length > 0 ? Number(values.variantId) : null,
-        quantity,
+        items:
+          product.variants.length > 0
+            ? lines.map((line) => ({ variantId: Number(line.key), quantity: line.quantity }))
+            : [{ variantId: null, quantity: values.quantities[NO_VARIANT] ?? 0 }],
         customerName: values.name.trim(),
         customerPhone: values.phone.trim(),
         customerPhoneAlt: values.phoneAlt.trim() || null,
@@ -269,72 +373,42 @@ export default function OrderForm({
       </div>
 
       <form className="order-form__fields" onSubmit={handleSubmit} noValidate>
-        {product.variants.length > 0 && (
-          <div className="field">
-            <span className="field__label">اللون</span>
-            <div className="field__chips">
-              {product.variants.map((variant) => (
-                <button
-                  key={variant.id}
-                  type="button"
-                  className={
-                    'variant-chip' +
-                    (values.variantId === String(variant.id) ? ' variant-chip--active' : '')
-                  }
-                  aria-pressed={values.variantId === String(variant.id)}
-                  onClick={() => update('variantId', String(variant.id))}
-                >
-                  {variant.name}
-                </button>
-              ))}
-            </div>
-            {errors.variantId && (
-              <p className="field__error" role="alert">
-                {errors.variantId}
-              </p>
-            )}
-          </div>
-        )}
-
         <div className="field">
-          <span className="field__label" id={`${formId}-quantity-label`}>
-            الكمية
+          <span className="field__label">
+            {product.variants.length > 0 ? 'الألوان والكميات' : 'الكمية'}
           </span>
-          <div className="quantity-stepper" role="group" aria-labelledby={`${formId}-quantity-label`}>
-            <button
-              type="button"
-              className="quantity-stepper__btn"
-              aria-label="تقليل الكمية"
-              onClick={() => setQuantity(quantity - 1)}
-              disabled={quantity <= 1}
-            >
-              −
-            </button>
-            <input
-              id={`${formId}-quantity`}
-              className="field__input quantity-stepper__input"
-              type="number"
-              inputMode="numeric"
-              min="1"
-              step="1"
-              dir="ltr"
-              value={values.quantity}
-              aria-label="الكمية"
-              aria-invalid={Boolean(errors.quantity)}
-              onChange={(event) => update('quantity', event.target.value)}
+
+          {product.variants.length > 0 ? (
+            <div className="colour-list">
+              {product.variants.map((variant) => {
+                const key = String(variant.id);
+                return (
+                  <div className="colour-row" key={variant.id}>
+                    <span className="colour-row__name">{variant.name}</span>
+                    <QuantityStepper
+                      name={variant.name}
+                      quantity={values.quantities[key] ?? 0}
+                      onChange={(next) => setQuantity(key, next)}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <QuantityStepper
+              quantity={values.quantities[NO_VARIANT] ?? 0}
+              onChange={(next) => setQuantity(NO_VARIANT, next)}
             />
-            <button
-              type="button"
-              className="quantity-stepper__btn"
-              aria-label="زيادة الكمية"
-              onClick={() => setQuantity(quantity + 1)}
-            >
-              +
-            </button>
-          </div>
-          {errors.quantity && (
+          )}
+
+          {product.variants.length > 0 && (
+            <p className="field__hint">
+              حدد الكمية لكل لون تريده — يمكنك طلب أكثر من لون في نفس الطلب.
+            </p>
+          )}
+          {errors.items && (
             <p className="field__error" role="alert">
-              {errors.quantity}
+              {errors.items}
             </p>
           )}
         </div>
@@ -531,10 +605,33 @@ export default function OrderForm({
         </div>
 
         <div className="order-form__totals">
-          <div className="order-form__total-row">
-            <span>سعر المنتج × {quantity}</span>
-            <span>{formatPrice(subtotal)}</span>
-          </div>
+          {product.variants.length > 0 ? (
+            lines.length > 0 ? (
+              lines.map((line) => (
+                <div className="order-form__total-row order-form__total-row--line" key={line.key}>
+                  <span>
+                    {line.name} × {line.quantity}
+                  </span>
+                  <span>{formatPrice(product.price * line.quantity)}</span>
+                </div>
+              ))
+            ) : (
+              <p className="order-form__shipping-note">لم تختر أي لون بعد.</p>
+            )
+          ) : (
+            <div className="order-form__total-row">
+              <span>سعر المنتج × {pieces}</span>
+              <span>{formatPrice(subtotal)}</span>
+            </div>
+          )}
+
+          {product.variants.length > 0 && (
+            <div className="order-form__total-row">
+              <span>إجمالي المنتجات ({pieces} قطعة)</span>
+              <span>{formatPrice(subtotal)}</span>
+            </div>
+          )}
+
           <div className="order-form__total-row">
             <span>الشحن</span>
             <span>

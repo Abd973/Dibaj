@@ -2,15 +2,16 @@ import { useState } from 'react';
 import type { Product } from '../types/product';
 import OrderForm from '../components/OrderForm';
 import ProductOffer from '../components/ProductOffer';
-import { whatsappLink } from '../config';
+import ReviewsSection from '../components/ReviewsSection';
+import { customerReviews, whatsappLink } from '../config';
 import { api } from '../lib/api';
 import { useApiData } from '../lib/useApiData';
 import './HomePage.css';
 
 /**
- * The storefront: the products, nothing else. Each card opens its own order
- * form underneath it, so the customer picks a scarf and fills the form without
- * leaving the page.
+ * The storefront: the products, then real customer feedback at the end. Each
+ * card opens its own order form underneath it, so the customer picks a scarf
+ * and fills the form without leaving the page.
  */
 export default function HomePage() {
   const catalog = useApiData(api.getProducts);
@@ -68,55 +69,60 @@ export default function HomePage() {
   }
 
   return (
-    <section className="section home-catalog" aria-label="المنتجات">
-      {/* The page is only the catalogue, but it still needs one top-level heading. */}
-      <h1 className="visually-hidden">ديباج | شالات أنيقة</h1>
+    <>
+      <section className="section home-catalog" aria-label="المنتجات">
+        {/* The page is only the catalogue, but it still needs one top-level heading. */}
+        <h1 className="visually-hidden">ديباج | شالات أنيقة</h1>
 
-      <div className="container">
-        {catalog.loading && (
-          <p className="home-catalog__state" role="status">
-            جارٍ تحميل المنتجات…
-          </p>
-        )}
+        <div className="container">
+          {catalog.loading && (
+            <p className="home-catalog__state" role="status">
+              جارٍ تحميل المنتجات…
+            </p>
+          )}
 
-        {catalog.error && (
-          <div className="home-catalog__state home-catalog__state--error" role="alert">
-            <p>{catalog.error}</p>
-            <button type="button" className="btn btn--outline" onClick={catalog.reload}>
-              إعادة المحاولة
-            </button>
-          </div>
-        )}
+          {catalog.error && (
+            <div className="home-catalog__state home-catalog__state--error" role="alert">
+              <p>{catalog.error}</p>
+              <button type="button" className="btn btn--outline" onClick={catalog.reload}>
+                إعادة المحاولة
+              </button>
+            </div>
+          )}
 
-        {!catalog.loading && !catalog.error && products.length === 0 && (
-          <div className="home-catalog__state">
-            <p>لا توجد منتجات متاحة حاليًا. يمكنك التواصل معنا على واتساب للاستفسار.</p>
-            <a
-              className="btn btn--outline"
-              href={whatsappLink()}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              تواصل على واتساب
-            </a>
-          </div>
-        )}
-
-        {products.length > 0 && (
-          <div className="home-catalog__offers">
-            {products.map((product) => (
-              <ProductOffer
-                key={product.id}
-                product={product}
-                expanded={openProductId === product.id}
-                onToggle={() => toggleProduct(product.id)}
+          {!catalog.loading && !catalog.error && products.length === 0 && (
+            <div className="home-catalog__state">
+              <p>لا توجد منتجات متاحة حاليًا. يمكنك التواصل معنا على واتساب للاستفسار.</p>
+              <a
+                className="btn btn--outline"
+                href={whatsappLink()}
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                {orderArea(product)}
-              </ProductOffer>
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
+                تواصل على واتساب
+              </a>
+            </div>
+          )}
+
+          {products.length > 0 && (
+            <div className="home-catalog__offers">
+              {products.map((product) => (
+                <ProductOffer
+                  key={product.id}
+                  product={product}
+                  expanded={openProductId === product.id}
+                  onToggle={() => toggleProduct(product.id)}
+                >
+                  {orderArea(product)}
+                </ProductOffer>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Renders nothing until the seller adds real feedback in config.ts. */}
+      <ReviewsSection reviews={customerReviews} />
+    </>
   );
 }

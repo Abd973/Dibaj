@@ -2,7 +2,7 @@
 
 ## 1. Project Overview
 
-Build a custom-coded Arabic, mobile-first landing page for a small business selling scarves (شالات) in Egypt. Customers arrive through links such as a Facebook ad's **Order Now** link, browse the listed products, select one product and its options, enter their delivery details, and submit a single-product order. The seller manages products, shipping rates, and orders through a private admin dashboard. There is no shopping cart in the first version: the storefront is one landing page where products and the order form live together.
+Build a custom-coded Arabic, mobile-first landing page for a small business selling scarves (شالات) in Egypt. Customers arrive through links such as a Facebook ad's **Order Now** link, browse the listed products, select one product with the colours and quantities they want, enter their delivery details, and submit one order. The seller manages products, shipping rates, and orders through a private admin dashboard. There is no shopping cart in the first version: the storefront is one landing page where products and the order form live together.
 
 This is a custom application, not a ready-made store-builder implementation.
 
@@ -35,7 +35,7 @@ Plan terms and current pricing still need checking before launch: the Supabase F
 ### Customer
 - Browse the storefront and product details.
 - Choose product options/variants where available.
-- Select a product and choose a quantity.
+- Choose one or more colours of a product and a quantity for each.
 - Fill in their delivery/contact details in the order form.
 - Submit the order.
 - See an order confirmation after successful submission.
@@ -54,7 +54,7 @@ There is one protected admin account in the initial version. Public admin regist
 
 - The site must be responsive and designed mobile-first because customers may arrive from social-media ads.
 - Provide a single mobile-first page that lists the active products; each product is shown with its photos, name, price, description, available colours and an «اطلب الآن» button.
-- Pressing «اطلب الآن» opens that product's order form directly underneath its card, so the customer fills in their details and orders without leaving the page. An order still names exactly one product.
+- Pressing «اطلب الآن» opens that product's order form directly underneath its card, so the customer fills in their details and orders without leaving the page. An order still names exactly one product, but it may contain several of that product's colours, each with its own quantity, so a customer buying two colours pays one shipping fee.
 - Only one order form is open at a time; the same button closes it.
 - Routing is hash-based (`#/admin`) so any static host works without rewrite rules. Links to the old per-product pages (`#/products/<id>`) resolve to the catalogue instead of a dead route.
 - Products may have options such as model, color, or size when relevant.
@@ -63,12 +63,13 @@ There is one protected admin account in the initial version. Public admin regist
 - Only active/available products should be purchasable.
 - Product content must be manageable through the admin dashboard; routine changes should not require editing source code.
 - Known gap: the storefront's marketing copy (detail cards, FAQ answers) currently lives in the frontend config file and needs a deploy to change. Per-product description, price, photos and colours are admin-managed. Moving the marketing copy into the dashboard is a follow-up, not a blocker.
+- The page ends with a «آراء العملاء» section showing seller-provided customer feedback, as a quote, a photo/screenshot, or both. It is hidden entirely while the list is empty, and only real customer feedback may be added — an invented testimonial is a false claim.
 
 ## 5. Order and Pricing
 
-- Each order is for a single product (optionally with a variant) and a quantity of at least 1.
-- The customer can increase or decrease the quantity before submitting.
-- Show the unit price, quantity, item subtotal, the shipping fee once a governorate is selected, and the final total.
+- An order is for a single product, optionally split across several of its colours. Each colour line carries a quantity of at least 1, and at least one colour must be chosen.
+- The customer sets the quantity per colour before submitting; a colour set to zero is simply not ordered.
+- Show each chosen colour with its quantity and line total, the items subtotal, the shipping fee once a governorate is selected, and the final total.
 - The browser may display estimated totals, but the backend is the source of truth. On submit, the backend must reload the current product/variant price and shipping rate from the database and recalculate all amounts.
 - Never trust totals, unit prices, shipping fees, or product names submitted by the browser.
 - Validate that the quantity is a positive integer and that the product/variant is active and purchasable.
@@ -103,7 +104,7 @@ The exact required fields and validation rules can be refined before implementat
 
 ### Free-shipping promotion (giveaway)
 - The seller can configure a free-shipping minimum quantity (for example, buying 3 items makes shipping free). A value of `0` disables the promotion.
-- Because orders are single-product, the ordered quantity is compared against the threshold.
+- The promotion compares the total number of ordered pieces (the sum across all chosen colours) against the threshold.
 - The backend applies the promotion when calculating the shipping fee; the browser value is never trusted.
 - The applied shipping fee (including a zero fee) is snapshotted on the order.
 - The threshold is stored in a seller-managed `store_settings` record and edited in the admin dashboard.
@@ -165,7 +166,7 @@ The final schema should be designed before implementing persistence. Suggested e
 
 Potential relationships:
 - A product can have many variants and images.
-- An order has one or more order items (a single item in the first version, but the schema keeps `order_items` so multi-item orders can be added later).
+- An order has one or more order items: one row per ordered colour, each with its own quantity and line total.
 - An order item references a product/variant where practical, but also stores immutable order-time snapshots of the name/options and unit price.
 - An order stores the delivery/contact details and order-time subtotal, shipping fee, and final total.
 
@@ -216,7 +217,7 @@ All admin endpoints must enforce authorization on the backend. The frontend hidi
 The MVP is ready for real customers only when:
 
 1. Customers can browse active products on mobile and desktop.
-2. Customers can select a product, its available variant, and a quantity, and submit an order.
+2. Customers can select a product, one or more of its colours, and a quantity for each, and submit a single order.
 3. The backend validates the order and recalculates product prices and shipping fees from the database.
 4. The order submission rejects inactive products, invalid quantities, and unavailable delivery destinations.
 5. Accepted orders and order items persist in PostgreSQL.
@@ -225,7 +226,7 @@ The MVP is ready for real customers only when:
 8. Unauthenticated users cannot call admin-only endpoints successfully.
 9. Production uses HTTPS, configured secrets, persistent storage, and a tested backup/restore process.
 10. The customer receives a clear confirmation after the order is successfully saved.
-11. When the ordered quantity reaches the seller-configured free-shipping threshold, the shipping fee is zero and the order snapshot records that zero fee.
+11. When the total number of ordered pieces reaches the seller-configured free-shipping threshold, the shipping fee is zero and the order snapshot records that zero fee.
 
 ## 15. Suggested Implementation Plan
 
