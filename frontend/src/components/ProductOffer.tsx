@@ -42,11 +42,7 @@ export default function ProductOffer({ product, expanded, onToggle, children }: 
         <div className="offer__body">
           <h3 className="offer__name">{product.name}</h3>
           {product.description && <p className="offer__desc">{product.description}</p>}
-          {product.variants.length > 0 && (
-            <p className="offer__colors">
-              الألوان المتاحة: {product.variants.map((variant) => variant.name).join('، ')}
-            </p>
-          )}
+
 
           <div className="offer__footer">
             <span className="offer__price">{formatPrice(product.price)}</span>

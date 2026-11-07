@@ -25,7 +25,7 @@ export default function ReviewsSection({ reviews }: ReviewSectionProps) {
     <section className="section reviews" aria-labelledby="reviews-title">
       <div className="container">
         <h2 id="reviews-title" className="reviews__title">
-          آراء العملاء
+          آراء عملائنا        
         </h2>
 
         <ul className="reviews__list">
@@ -52,7 +52,7 @@ export default function ReviewsSection({ reviews }: ReviewSectionProps) {
                 )}
 
 
-                <figcaption className="review-card__name">العميل</figcaption>
+                {/* <figcaption className="review-card__name">العميل</figcaption> */}
               </figure>
             </li>
           ))}
