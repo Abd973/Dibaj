@@ -1,17 +1,17 @@
 export const store = {
   nameAr: 'ديباج',
   nameEn: 'Dibaj',
-  tagline: 'شالات أنيقة بلمسة مصرية',
+  tagline: 'شالات أنيقة باكستانية',
   /**
    * Temporary contact placeholders.
    * TODO: fill these with the real seller contact details before launch.
    * `whatsappPhone` should be country code + number with no "+", e.g. 201234567890.
    */
-  whatsappPhone: '+201001487070',
+  whatsappPhone: '201012662400',
   messengerUrl: 'https://m.me/61565206629320',
 } as const;
 
-export function whatsappLink(message = 'مرحبًا، أريد الاستفسار عن المنتجات') {
+export function whatsappLink(message = 'مرحبًا') {
   const base = store.whatsappPhone
     ? `https://wa.me/${store.whatsappPhone}`
     : 'https://wa.me/';
@@ -30,33 +30,12 @@ export function whatsappLink(message = 'مرحبًا، أريد الاستفسا
  * delivery, and inspection before payment.
  */
 export const marketing = {
-  homeHero: {
-    eyebrow: 'مجموعة ديباج',
-    title: 'دفء الخامة، وهدوء التفاصيل',
-    lead: 'شالات مختارة بعناية، بتشطيب نظيف وألوان تليق بكل يوم — وتوصيل لكل محافظات مصر.',
-    primaryCta: 'تسوّق المجموعة',
-    secondaryCta: 'اسأل على واتساب',
-  },
-
   product: {
-    /** Small label above the product name. */
-    eyebrow: 'من مجموعة ديباج',
-    /** One line under the product name, sales-page style. */
-    tagline: 'لون الفخامة والهدوء',
-    availability: 'متوفر الآن',
-    /** Shown under the price while no governorate is chosen yet. */
-    priceNote: 'الشحن يُحسب حسب المحافظة ويظهر قبل تأكيد الطلب.',
-    /** Repeated under the main button, like the guarantee line on the reference page. */
-    reassurance: 'الدفع عند الاستلام · توصيل لكل محافظات مصر · معاينة قبل الاستلام',
+    /** The button that opens a product's order form in the catalogue. */
     primaryCta: 'اطلب الآن',
-    secondaryCta: 'استفسر على واتساب',
     inspection: {
       title: 'معاينة قبل الاستلام',
       text: 'افتح الطلب وعاين الخامة والمقاس واللون بنفسك قبل ما تدفع، وتأكد إن كل حاجة زي ما تتوقع.',
-    },
-    closing: {
-      title: 'جاهز تطلب شالك؟',
-      text: 'أدخل بياناتك وسنتواصل معك لتأكيد الطلب وموعد التوصيل.',
     },
     /**
      * Collection-wide detail cards. Product-specific facts (available colours)
@@ -76,11 +55,6 @@ export const marketing = {
         text: 'درجات هادئة تنسّق مع الملابس اليومية، ويمكنك اختيار اللون من نموذج الطلب.',
       },
     ],
-    trust: [
-      { title: 'الدفع عند الاستلام', text: 'تدفع بعد أن يصلك الطلب.' },
-      { title: 'توصيل لكل محافظات مصر', text: 'رسوم الشحن تظهر حسب محافظتك.' },
-      { title: 'معاينة قبل الاستلام', text: 'عاين الطلب بنفسك قبل أن تدفع.' },
-    ],
     faq: [
       {
         question: 'كم تستغرق مدة التوصيل؟',
@@ -98,7 +72,7 @@ export const marketing = {
       {
         question: 'هل يوجد أكثر من لون؟',
         answer:
-          'الألوان المتاحة تظهر في صفحة المنتج وفي نموذج الطلب، وتُحدَّث أولًا بأول من المتجر.',
+          'الألوان المتاحة تظهر في نموذج الطلب، وتُحدَّث أولًا بأول من المتجر.',
       },
       {
         question: 'كيف أتابع طلبي بعد إرساله؟',

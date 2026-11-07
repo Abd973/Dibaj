@@ -10,6 +10,11 @@ interface OrderFormProps {
   product: Product;
   rates: ShippingRate[];
   freeShippingMinItems: number;
+  /**
+   * Called by the success screen's "order another product" button. In the
+   * catalogue that closes the card; without it the form just starts over.
+   */
+  onStartOver?: () => void;
 }
 
 interface OrderFormValues {
@@ -96,7 +101,12 @@ function validate(values: OrderFormValues, product: Product): OrderFormErrors {
   return errors;
 }
 
-export default function OrderForm({ product, rates, freeShippingMinItems }: OrderFormProps) {
+export default function OrderForm({
+  product,
+  rates,
+  freeShippingMinItems,
+  onStartOver,
+}: OrderFormProps) {
   const [values, setValues] = useState<OrderFormValues>(() => initialValues(product));
   const [errors, setErrors] = useState<OrderFormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -234,7 +244,11 @@ export default function OrderForm({ product, rates, freeShippingMinItems }: Orde
             رقم الطلب: <strong dir="ltr">{orderReference}</strong>
           </p>
           <p>سنتواصل معك في أقرب وقت لتأكيد الطلب وتفاصيل التوصيل.</p>
-          <button type="button" className="btn btn--outline" onClick={resetForm}>
+          <button
+            type="button"
+            className="btn btn--outline"
+            onClick={() => (onStartOver ? onStartOver() : resetForm())}
+          >
             طلب منتج آخر
           </button>
         </div>
@@ -541,9 +555,6 @@ export default function OrderForm({ product, rates, freeShippingMinItems }: Orde
               شحن مجاني عند طلب {freeShippingMinItems} قطع أو أكثر.
             </p>
           )}
-          <p className="order-form__shipping-note">
-            تُحسب الأسعار والشحن مرة أخرى على الخادم قبل تأكيد الطلب.
-          </p>
         </div>
 
         {submitError && (

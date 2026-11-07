@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
-import ProductPage from './pages/ProductPage';
 import AdminPage from './pages/AdminPage';
 import { useRoute } from './lib/router';
 import './App.css';
@@ -23,11 +22,7 @@ export default function App() {
     <div className="app-shell">
       <Header />
       <main className="app-main">
-        {route.name === 'product' ? (
-          <ProductPage productId={route.productId} />
-        ) : (
-          <HomePage />
-        )}
+        <HomePage />
       </main>
       <Footer />
     </div>

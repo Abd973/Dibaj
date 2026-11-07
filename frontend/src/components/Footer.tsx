@@ -1,4 +1,5 @@
 import { store, whatsappLink } from '../config';
+import { MessengerIcon, WhatsAppIcon } from './ContactIcons';
 import './Footer.css';
 
 const currentYear = new Date().getFullYear();
@@ -22,33 +23,38 @@ export default function Footer() {
         </div>
 
         <div className="site-footer__contact">
-          <p className="site-footer__heading">تحتاج مساعدة قبل الطلب؟</p>
+          <p className="site-footer__heading">تواصل معنا</p>
           <div className="site-footer__actions">
             <a
-              className="btn btn--ghost"
+              className="site-footer__icon site-footer__icon--whatsapp"
               href={whatsappLink()}
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="واتساب"
+              title="واتساب"
             >
-              واتساب
+              <WhatsAppIcon />
             </a>
             <a
-              className="btn btn--ghost"
-              href={store.messengerUrl || '#'}
+              className="site-footer__icon site-footer__icon--messenger"
+              href={store.messengerUrl}
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="ماسنجر"
+              title="ماسنجر"
             >
-              ماسنجر
+              <MessengerIcon />
             </a>
           </div>
         </div>
       </div>
 
       <div className="container site-footer__bottom">
-        <p>
-          © {currentYear} {store.nameAr} — جميع الحقوق محفوظة.
+        <p dir="ltr">
+          <bdi dir="ltr">© {currentYear}</bdi>
+          {" "}
+          <bdi dir="rtl">مكتب صناع الجودة.</bdi>
         </p>
-        <p className="site-footer__note">الأسعار بالجنيه المصري · الدفع عند الاستلام</p>
       </div>
     </footer>
   );

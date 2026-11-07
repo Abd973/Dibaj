@@ -87,8 +87,9 @@ registration form: the allow-list is what makes a dashboard account.
 build command `npm ci && npm run build`, output directory `dist`, and add the
 build environment variables `VITE_SUPABASE_URL` and
 `VITE_SUPABASE_PUBLISHABLE_KEY`. Vite inlines them at build time, so changing
-either requires a redeploy. Routing is hash-based (`#/products/2`, `#/admin`), so
-no rewrites are needed.
+either requires a redeploy. Routing is hash-based (`#/admin`), so no rewrites are
+needed; the catalogue lives on `/` and older `#/products/<id>` links fall through
+to it.
 
 ## Costs and limits
 

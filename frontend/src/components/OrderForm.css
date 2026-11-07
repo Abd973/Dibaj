@@ -124,8 +124,8 @@
   gap: var(--space-3);
   justify-items: start;
   padding: var(--space-5);
-  background: #e8f5ee;
-  border: 1px solid #b9dcc8;
+  background: #e7f3ec;
+  border: 1px solid #b8d8c4;
   border-radius: var(--radius);
   color: var(--color-success);
   text-align: start;
