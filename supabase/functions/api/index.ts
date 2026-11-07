@@ -128,6 +128,7 @@ function publicProduct(product: Row, variants: Row[], images: Row[]) {
     name: product.name,
     description: product.description ?? '',
     price: Number(product.price),
+    compareAtPrice: product.compare_at_price === null ? null : Number(product.compare_at_price),
     isActive: product.is_active,
     variants: variants
       .filter((variant) => variant.product_id === product.id && variant.is_active)
@@ -148,6 +149,7 @@ function adminProduct(product: Row, variants: Row[], images: Row[]) {
     name: product.name,
     description: product.description ?? '',
     price: Number(product.price),
+    compareAtPrice: product.compare_at_price === null ? null : Number(product.compare_at_price),
     isActive: product.is_active,
     variants: variants
       .filter((variant) => variant.product_id === product.id)
@@ -216,7 +218,7 @@ async function requireAdmin(req: Request) {
 async function listProducts(activeOnly: boolean): Promise<Row[]> {
   let query = db
     .from('products')
-    .select('id,name,description,price,is_active')
+    .select('id,name,description,price,compare_at_price,is_active')
     .order('id', { ascending: true })
   if (activeOnly) query = query.eq('is_active', true)
 
@@ -243,7 +245,7 @@ async function storefrontProducts() {
 async function storefrontProduct(id: number) {
   const { data: product, error } = await db
     .from('products')
-    .select('id,name,description,price,is_active')
+    .select('id,name,description,price,compare_at_price,is_active')
     .eq('id', id)
     .eq('is_active', true)
     .maybeSingle()
@@ -519,21 +521,36 @@ function productPayload(body: Row) {
   const description = text(body.description)
   const price = num(body.price)
 
+  // Optional: the crossed-out «بدل» price. Absent, null or '' all mean "no offer".
+  const hasCompareAt = body.compareAtPrice !== null && body.compareAtPrice !== undefined && body.compareAtPrice !== ''
+  const compareAtPrice = hasCompareAt ? num(body.compareAtPrice) : null
+
   assertLength(fields, 'name', name, 200, 'اسم المنتج')
   if (price === null || price < 0) fields.price = 'السعر غير صالح.'
+  if (hasCompareAt && (compareAtPrice === null || compareAtPrice < 0)) {
+    fields.compareAtPrice = 'السعر قبل الخصم غير صالح.'
+  } else if (compareAtPrice !== null && price !== null && compareAtPrice <= price) {
+    fields.compareAtPrice = 'السعر قبل الخصم يجب أن يكون أعلى من السعر الحالي.'
+  }
   if (description.length > 5000) fields.description = 'الوصف أطول من المسموح (5000 حرف).'
 
   if (Object.keys(fields).length > 0) {
     throw new HttpError(400, 'يرجى تصحيح الحقول المحددة.', fields)
   }
 
-  return { name, description: description || null, price, is_active: bool(body.isActive, true) }
+  return {
+    name,
+    description: description || null,
+    price,
+    compare_at_price: compareAtPrice,
+    is_active: bool(body.isActive, true),
+  }
 }
 
 async function productWithRelations(id: number) {
   const { data: product, error } = await db
     .from('products')
-    .select('id,name,description,price,is_active')
+    .select('id,name,description,price,compare_at_price,is_active')
     .eq('id', id)
     .maybeSingle()
 

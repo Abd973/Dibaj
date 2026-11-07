@@ -12,8 +12,10 @@ export interface Product {
   id: number;
   name: string;
   description: string;
-  /** Unit price in EGP. */
+  /** Unit price in EGP — the amount actually charged. */
   price: number;
+  /** Optional "before" price, shown crossed out after «بدل»; never charged. */
+  compareAtPrice: number | null;
   images: ProductImage[];
   variants: ProductVariant[];
   isActive: boolean;

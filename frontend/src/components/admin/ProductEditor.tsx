@@ -25,6 +25,9 @@ export default function ProductEditor({
   const [name, setName] = useState(product?.name ?? '');
   const [description, setDescription] = useState(product?.description ?? '');
   const [price, setPrice] = useState(product ? String(product.price) : '');
+  const [compareAtPrice, setCompareAtPrice] = useState(
+    product ? String(product.compareAtPrice ?? '') : '',
+  );
   const [isActive, setIsActive] = useState(product?.isActive ?? true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -47,12 +50,25 @@ export default function ProductEditor({
       setFieldErrors({ price: 'أدخل سعرًا صحيحًا (0 أو أكثر).' });
       return;
     }
+
+    // Empty means "no offer"; otherwise it must beat the charged price, which is
+    // the same rule the database and the Edge Function enforce.
+    const compareAtValue = compareAtPrice.trim() === '' ? null : Number(compareAtPrice);
+    if (compareAtValue !== null && (!Number.isFinite(compareAtValue) || compareAtValue < 0)) {
+      setFieldErrors({ compareAtPrice: 'أدخل سعرًا صحيحًا (0 أو أكثر) أو اتركه فارغًا.' });
+      return;
+    }
+    if (compareAtValue !== null && compareAtValue <= priceValue) {
+      setFieldErrors({ compareAtPrice: 'السعر قبل الخصم يجب أن يكون أعلى من السعر الحالي.' });
+      return;
+    }
     setFieldErrors({});
 
     const payload: ProductWritePayload = {
       name: name.trim(),
       description: description.trim(),
       price: priceValue,
+      compareAtPrice: compareAtValue,
       isActive,
     };
 
@@ -153,6 +169,33 @@ export default function ProductEditor({
             />
             منشور للعملاء
           </label>
+        </div>
+
+        <div className="field">
+          <label className="field__label" htmlFor={`${formId}-compare-price`}>
+            السعر قبل الخصم (اختياري)
+          </label>
+          <input
+            id={`${formId}-compare-price`}
+            className="field__input"
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="0.01"
+            dir="ltr"
+            value={compareAtPrice}
+            aria-invalid={Boolean(fieldErrors.compareAtPrice)}
+            onChange={(event) => setCompareAtPrice(event.target.value)}
+          />
+          <p className="admin-muted">
+            يظهر مشطوبًا بعد كلمة «بدل» بجانب السعر الحالي، مثل: 750 بدل 850. اتركه فارغًا
+            لعرض سعر واحد.
+          </p>
+          {fieldErrors.compareAtPrice && (
+            <p className="field__error" role="alert">
+              {fieldErrors.compareAtPrice}
+            </p>
+          )}
         </div>
 
         {error && (

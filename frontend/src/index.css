@@ -35,6 +35,10 @@
 
   --font-body: 'Cairo', system-ui, sans-serif;
   --font-heading: 'El Messiri', 'Cairo', system-ui, sans-serif;
+  /* Latin brand type: Roman inscriptional serif for DIBAJ, wide geometric
+     sans for the English descriptor. Arabic text keeps Cairo/El Messiri. */
+  --font-wordmark: 'Cinzel', 'Trajan Pro', 'Times New Roman', serif;
+  --font-wordmark-sub: 'Montserrat', 'Jost', 'Futura', 'Century Gothic', system-ui, sans-serif;
 
   color-scheme: light;
 }

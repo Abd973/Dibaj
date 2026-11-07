@@ -1,4 +1,6 @@
-const egpFormatter = new Intl.NumberFormat('ar-EG', {
+// `-u-nu-latn` keeps the Arabic currency label (ج.م.) and RTL placement but
+// renders the digits as 750 instead of ٧٥٠, which is what the seller asked for.
+const egpFormatter = new Intl.NumberFormat('ar-EG-u-nu-latn', {
   style: 'currency',
   currency: 'EGP',
   maximumFractionDigits: 0,

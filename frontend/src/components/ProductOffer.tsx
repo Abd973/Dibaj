@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
 import ProductGallery from './ProductGallery';
+import PriceTag from './PriceTag';
 import type { Product } from '../types/product';
 import { marketing } from '../config';
-import { formatPrice } from '../lib/format';
 import './ProductOffer.css';
 
 interface ProductOfferProps {
@@ -45,7 +45,11 @@ export default function ProductOffer({ product, expanded, onToggle, children }: 
 
 
           <div className="offer__footer">
-            <span className="offer__price">{formatPrice(product.price)}</span>
+            <PriceTag
+              className="offer__price"
+              price={product.price}
+              compareAtPrice={product.compareAtPrice}
+            />
             <button
               type="button"
               className="btn btn--primary btn--lg"
