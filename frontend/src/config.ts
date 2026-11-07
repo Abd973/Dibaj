@@ -8,8 +8,16 @@ export const store = {
    * `whatsappPhone` should be country code + number with no "+", e.g. 201234567890.
    */
   whatsappPhone: '201012662400',
-  messengerUrl: 'https://m.me/61565206629320',
-} as const;
+  messengerUrl: 'https://m.me/61565206629320',  } as const;
+
+/** One piece of real customer feedback shown in the «آراء العملاء» section. */
+export interface CustomerReview {
+  /** Photo or screenshot, served from `frontend/public`, e.g. '/reviews/one.jpg'. */
+  image?: string;
+  /** Describes the image for screen readers; leave out for decorative photos. */
+  imageAlt?: string;
+}
+
 
 export function whatsappLink(message = 'مرحبًا') {
   const base = store.whatsappPhone
@@ -85,6 +93,78 @@ export const marketing = {
      * The section is hidden while this array is empty, so paste verified quotes
      * (name + text) here to turn it on.
      */
+    /**
+     * Customer feedback for the «آراء العملاء» section at the end of the page.
+     *
+     * Only real feedback from real customers: an invented quote is a false claim.
+     * Drop the photos into `public/reviews/` and reference them as `/reviews/<file>`,
+     * e.g. '/reviews/amal.jpg'. The whole section stays hidden while this list is
+     * empty, so the page looks exactly as it does today until the first real review
+     * is added.
+     *
+     * To turn it on, uncomment the example below and replace it with your own:
+     * { name: 'أم محمد', text: 'باقة شالات راقة والتوصيل سريع.',
+     *   image: '/reviews/amal.jpg', imageAlt: 'صورة من رسالة العميلة' },
+     */
+    /**
+     * Customer feedback for the «آراء العملاء» section at the end of the page.
+     *
+     * Only real feedback from real customers: an invented quote is a false claim.
+     * Drop the photos into `public/reviews/` and reference them as `/reviews/<file>`,
+     * e.g. '/reviews/amal.jpg'. The whole section stays hidden while this list is
+     * empty, so the page looks exactly as it does today until the first real review
+     * is added.
+     *
+     * To turn it on, uncomment the example below and replace it with your own:
+     * { name: 'أم محمد', text: 'باقة شالات راقة والتوصيل سريع.',
+     *   image: '/reviews/amal.jpg', imageAlt: 'صورة من رسالة العميلة' },
+     */
     reviews: [] as { name: string; text: string }[],
+  },  } as const;
+
+/** One piece of real customer feedback shown in the «آراء العملاء» section. */
+export interface CustomerReview {
+  /** Photo or screenshot, served from `frontend/public`, e.g. '/reviews/one.jpg'. */
+  image?: string;
+  /** Describes the image for screen readers; leave out for decorative photos. */
+  imageAlt?: string;
+}
+
+
+export const customerReviews: readonly CustomerReview[] = [
+  // The section only appears when this list has at least one entry. Replace the
+  // example below with your real feedback, then drop the photo in `public/reviews/`:
+  {
+    image: '/reviews/1.jpg',
+    imageAlt: 'صورة من رسالة العميلة',
   },
-} as const;
+  {
+    image: '/reviews/2.jpg',
+    imageAlt: 'صورة من رسالة العميلة',
+  },
+  {
+    image: '/reviews/3.jpg',
+    imageAlt: 'صورة من رسالة العميلة',
+  },
+  {
+    image: '/reviews/4.jpg',
+    imageAlt: 'صورة من رسالة العميلة',
+  },
+  {
+    image: '/reviews/5.jpg',
+    imageAlt: 'صورة من رسالة العميلة',
+  },
+  {
+    image: '/reviews/6.jpg',
+    imageAlt: 'صورة من رسالة العميلة',
+  },
+  {
+    image: '/reviews/7.jpg',
+    imageAlt: 'صورة من رسالة العميلة',
+  },
+  {
+    image: '/reviews/8.jpg',
+    imageAlt: 'صورة من رسالة العميلة',
+  }
+];
+

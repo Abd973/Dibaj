@@ -63,6 +63,7 @@ There is one protected admin account in the initial version. Public admin regist
 - Only active/available products should be purchasable.
 - Product content must be manageable through the admin dashboard; routine changes should not require editing source code.
 - Known gap: the storefront's marketing copy (detail cards, FAQ answers) currently lives in the frontend config file and needs a deploy to change. Per-product description, price, photos and colours are admin-managed. Moving the marketing copy into the dashboard is a follow-up, not a blocker.
+- The page ends with a «آراء العملاء» section showing seller-provided customer feedback, as a quote, a photo/screenshot, or both. It is hidden entirely while the list is empty, and only real customer feedback may be added — an invented testimonial is a false claim.
 
 ## 5. Order and Pricing
 

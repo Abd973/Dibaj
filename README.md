@@ -128,5 +128,9 @@ Supabase Free covers 500 MB of database, 1 GB of file storage, 5 GB of egress an
 - Add the seller account and its `admins` row.
 - Add products, variants and photos, then place a test order and check it in the
   dashboard.
+- Add real customer feedback to `customerReviews` in `frontend/src/config.ts` and
+  put the photos in `frontend/public/reviews/`. The «آراء العملاء» section stays
+  hidden until that list has at least one entry, so the page is unchanged until
+  real feedback exists. Never add an invented review.
 - Confirm `ALLOWED_ORIGINS` lists every origin the site is served from
   (`https://dibaj.trade`, `https://www.dibaj.trade`, the Vercel URL).
