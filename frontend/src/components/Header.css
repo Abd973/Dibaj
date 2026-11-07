@@ -15,24 +15,31 @@
   min-height: 68px;
 }
 
+/* Brand lockup: the Arabic calligraphy mark with the Latin wordmark beneath it,
+   the same arrangement as the original poster. */
 .site-header__brand {
-  display: flex;
+  display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  gap: 2px;
 }
 
 .site-header__logo {
-  height: 40px;
+  height: 36px;
   width: auto;
   object-fit: contain;
-  border-radius: 6px;
 }
 
+/* Letter-spacing is safe here because these are Latin letters — it is the Arabic
+   name that must never be letter-spaced, as it breaks the joins. */
 .site-header__name {
-  font-family: var(--font-heading);
-  font-size: 20px;
+  font-family: var(--font-body);
+  font-size: 11px;
   font-weight: 700;
-  color: var(--color-primary-dark);
+  line-height: 1;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-text);
 }
 
 .site-header__nav {
@@ -76,8 +83,3 @@
   transform: none;
 }
 
-@media (max-width: 480px) {
-  .site-header__name {
-    font-size: 18px;
-  }
-}
