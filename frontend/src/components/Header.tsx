@@ -8,13 +8,13 @@ export default function Header() {
       <div className="container site-header__inner">
         <a href="#/" className="site-header__brand" aria-label={store.nameAr}>
           <img
-            src="/logo.png"
+            src="/logo-dibaj.png"
             alt={store.nameAr}
             className="site-header__logo"
-            width="36"
-            height="48"
+            width="30"
+            height="36"
           />
-          <span className="site-header__name">{store.nameAr}</span>
+          <span className="site-header__name">{store.nameEn}</span>
         </a>
 
         <nav className="site-header__nav" aria-label="تواصل معنا">

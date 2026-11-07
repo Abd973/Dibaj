@@ -25,12 +25,13 @@
 }
 
 .site-footer__logo {
-  height: 44px;
+  height: 48px;
   width: auto;
   object-fit: contain;
-  background: #fff;
-  padding: 4px;
-  border-radius: 8px;
+  /* The mark is dark ink on transparency; force it to solid white
+     so it reads against the dark footer. */
+  filter: brightness(0) invert(1);
+  opacity: 0.92;
 }
 
 .site-footer__name {

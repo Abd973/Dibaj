@@ -10,10 +10,10 @@ export default function Footer() {
       <div className="container site-footer__inner">
         <div className="site-footer__brand">
           <img
-            src="/logo.png"
+            src="/logo-dibaj.png"
             alt={store.nameAr}
             className="site-footer__logo"
-            width="36"
+            width="40"
             height="48"
           />
           <div>
