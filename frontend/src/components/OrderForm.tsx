@@ -462,9 +462,10 @@ export default function OrderForm({
                 {city.name}
               </option>
             ))}
-            {values.governorate && citiesState !== 'loading' && (
+            {/* {values.governorate && citiesState !== 'loading' && (
               <option value={OTHER_CITY}>غير ذلك — اكتب اسم المدينة</option>
-            )}
+            )} */}
+            
           </select>
           {citiesState === 'error' && (
             <p className="field__hint">
