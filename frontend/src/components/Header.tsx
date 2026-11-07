@@ -1,4 +1,5 @@
 import { store, whatsappLink } from '../config';
+import { MessengerIcon, WhatsAppIcon } from './ContactIcons';
 import './Header.css';
 
 export default function Header() {
@@ -16,14 +17,26 @@ export default function Header() {
           <span className="site-header__name">{store.nameAr}</span>
         </a>
 
-        <nav className="site-header__nav" aria-label="روابط المتجر">
+        <nav className="site-header__nav" aria-label="تواصل معنا">
           <a
-            className="btn btn--ghost site-header__cta"
+            className="site-header__icon site-header__icon--whatsapp"
             href={whatsappLink()}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="واتساب"
+            title="واتساب"
           >
-            واتساب
+            <WhatsAppIcon />
+          </a>
+          <a
+            className="site-header__icon site-header__icon--messenger"
+            href={store.messengerUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="ماسنجر"
+            title="ماسنجر"
+          >
+            <MessengerIcon />
           </a>
         </nav>
       </div>

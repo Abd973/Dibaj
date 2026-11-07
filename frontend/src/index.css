@@ -1,15 +1,15 @@
 :root {
-  /* Brand palette — refined burgundy and muted gold on warm ivory. */
-  --color-primary: #6f2433;
-  --color-primary-dark: #3d121b;
-  --color-primary-soft: #f7eced;
-  --color-accent: #b08d4f;
-  --color-accent-soft: #f3ead6;
-  --color-bg: #fbf7f1;
-  --color-surface: #fffdfa;
-  --color-text: #241d1a;
-  --color-muted: #7c6d65;
-  --color-border: #e9dccd;
+  /* Brand palette — Qatar maroon identity: deep maroon on warm ivory, muted gold accent. */
+  --color-primary: #8A1538;
+  --color-primary-dark: #5e0f25;
+  --color-primary-soft: #f7eceb;
+  --color-accent: #b18947;
+  --color-accent-soft: #f4ecd9;
+  --color-bg: #f9f4ec;
+  --color-surface: #fffdf8;
+  --color-text: #231a16;
+  --color-muted: #77665e;
+  --color-border: #e7dcc8;
   --color-success: #2f7a4d;
   --color-danger: #b3261e;
 
@@ -17,9 +17,10 @@
   --radius: 16px;
   --radius-lg: 26px;
 
-  --shadow-sm: 0 1px 2px rgba(36, 29, 26, 0.06);
-  --shadow: 0 18px 40px -24px rgba(61, 18, 27, 0.35);
-  --shadow-lg: 0 34px 70px -44px rgba(61, 18, 27, 0.5);
+  --shadow-sm: 0 1px 2px rgba(35, 26, 22, 0.07);
+  --shadow: 0 18px 40px -24px rgba(94, 15, 37, 0.34);
+  --shadow-lg: 0 34px 70px -44px rgba(94, 15, 37, 0.48);
+  --shadow-soft: 0 8px 24px -18px rgba(94, 15, 37, 0.28);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -68,7 +69,7 @@ h4 {
   font-family: var(--font-heading);
   font-weight: 600;
   line-height: 1.35;
-  color: var(--color-primary-dark);
+  color: var(--color-primary);
   margin: 0;
   text-wrap: balance;
 }
@@ -105,7 +106,7 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-primary);
   outline-offset: 3px;
 }
 
@@ -182,7 +183,7 @@ button {
   font-size: 16px;
   font-weight: 600;
   transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease,
-    transform 0.08s ease;
+    transform 0.08s ease, box-shadow 0.18s ease;
 }
 
 .btn:active {
@@ -197,10 +198,17 @@ button {
 .btn--primary {
   background: var(--color-primary);
   color: #fff;
+  box-shadow: var(--shadow-sm);
 }
 
 .btn--primary:hover {
   background: var(--color-primary-dark);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn--primary:active {
+  background: var(--color-primary-dark);
+  box-shadow: none;
 }
 
 .btn--accent {
@@ -233,6 +241,11 @@ button {
   color: var(--color-primary);
 }
 
+.btn--ghost:active {
+  border-color: var(--color-primary-dark);
+  color: var(--color-primary-dark);
+}
+
 .btn--block {
   width: 100%;
 }
@@ -249,7 +262,7 @@ button {
   font-size: 13px;
   font-weight: 600;
   background: var(--color-accent-soft);
-  color: var(--color-primary-dark);
+  color: var(--color-primary);
 }
 
 /* Surfaces */
@@ -288,6 +301,7 @@ button {
   border-color: var(--color-primary);
   outline: 2px solid var(--color-primary-soft);
   outline-offset: 0;
+  box-shadow: 0 0 0 4px var(--color-primary-soft);
 }
 
 .field__input[aria-invalid='true'] {

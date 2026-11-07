@@ -3,14 +3,15 @@ import { useEffect, useState } from 'react';
 /**
  * Tiny hash-based router.
  *
- * Hash routes (`#/products/2`) work on any static host without rewrite rules,
- * which matters while the hosting provider is still undecided. Switching to
- * real paths later only touches this file and the links below.
+ * Hash routes (`#/admin`) work on any static host without rewrite rules, which
+ * matters while the hosting provider is still undecided. Switching to real
+ * paths later only touches this file and the links below.
+ *
+ * The store used to give every product its own page (`#/products/2`). Products
+ * are ordered on the home page now, so those older links fall through to it
+ * instead of landing on a dead route.
  */
-export type Route =
-  | { name: 'home' }
-  | { name: 'product'; productId: number }
-  | { name: 'admin' };
+export type Route = { name: 'home' } | { name: 'admin' };
 
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/^\/+/, '');
@@ -19,16 +20,7 @@ export function parseRoute(hash: string): Route {
     return { name: 'admin' };
   }
 
-  const productMatch = /^products\/(\d+)$/.exec(path);
-  if (productMatch) {
-    return { name: 'product', productId: Number(productMatch[1]) };
-  }
-
   return { name: 'home' };
-}
-
-export function productPath(productId: number): string {
-  return `#/products/${productId}`;
 }
 
 /** Navigate without reloading; a hash change is picked up by `useRoute`. */
