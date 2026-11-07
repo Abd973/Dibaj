@@ -39,25 +39,30 @@
   border-radius: var(--radius);
 }
 
-.field__chips {
-  display: flex;
-  flex-wrap: wrap;
+/* One row per colour: the name on one side, its own 0..999 stepper on the other,
+   so several colours can be ordered without placing several orders. */
+.colour-list {
+  display: grid;
   gap: var(--space-2);
 }
 
-.variant-chip {
-  padding: 8px 18px;
+.colour-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
-  color: var(--color-text);
+}
+
+.colour-row__name {
   font-weight: 600;
 }
 
-.variant-chip--active {
-  border-color: var(--color-primary);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+.colour-row .quantity-stepper {
+  max-width: 168px;
 }
 
 .order-form__row {
@@ -76,6 +81,12 @@
   justify-content: space-between;
   font-weight: 700;
   color: var(--color-primary-dark);
+}
+
+/* Per-colour line above the aggregate subtotal. */
+.order-form__total-row--line {
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .order-form__shipping-note {

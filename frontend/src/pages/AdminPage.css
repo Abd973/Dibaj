@@ -263,6 +263,13 @@
   font-size: 15px;
 }
 
+/* What the customer actually ordered, e.g. "أحمر × 1، بيج × 2". */
+.order-row__items {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-primary-dark);
+}
+
 .order-row__side {
   display: flex;
   flex-wrap: wrap;
