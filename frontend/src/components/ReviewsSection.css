@@ -64,6 +64,14 @@
     max-width: none;
     margin-inline: calc(var(--space-5) * -1);
     padding-inline: var(--space-5);
+    /*
+     * The page is RTL, so a row laid out in the page direction puts the first
+     * card on the right and every next card further left — advancing meant
+     * swiping left. Laying the row out LTR puts the first card on the left and
+     * the rest to its right, so the cards travel rightwards as you swipe. The
+     * cards themselves go back to RTL below, so their own content is unaffected.
+     */
+    direction: ltr;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scroll-padding-inline: var(--space-5);
@@ -79,6 +87,7 @@
   .reviews__list > li {
     flex: 0 0 82%;
     scroll-snap-align: center;
+    direction: rtl;
   }
 
   /* A lone review should fill the row instead of sitting beside empty space. */
