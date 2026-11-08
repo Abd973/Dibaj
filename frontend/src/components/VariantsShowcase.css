@@ -1,0 +1,28 @@
+/* «الألوان المتاحة» — a wide colour-range photo under the catalogue. */
+
+.variants__title {
+  text-align: center;
+  margin-bottom: var(--space-4);
+}
+
+/* The same width as the product cards, so the page keeps one vertical rhythm. */
+.variants__figure {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+/*
+ * `height: auto` + `contain` keeps the whole collage visible on phones: the
+ * colour names are part of the picture, so cropping would hide them.
+ */
+.variants__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1280 / 968;
+  object-fit: contain;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
