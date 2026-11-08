@@ -5,6 +5,8 @@
   --color-primary-soft: #f7eceb;
   --color-accent: #b18947;
   --color-accent-soft: #f4ecd9;
+  /* DIBAJ wordmark: antique champagne gold / warm bronze, flat (no shading). */
+  --color-wordmark: #a97e52;
   --color-bg: #f9f4ec;
   --color-surface: #fffdf8;
   --color-text: #231a16;
@@ -248,6 +250,19 @@ button {
 .btn--ghost:active {
   border-color: var(--color-primary-dark);
   color: var(--color-primary-dark);
+}
+
+.btn--danger {
+  background: var(--color-danger);
+  color: #fff;
+}
+
+.btn--danger:hover {
+  background: #8f1e18;
+}
+
+.btn--danger:active {
+  background: #7a1a15;
 }
 
 .btn--block {

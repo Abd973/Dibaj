@@ -506,6 +506,18 @@ async function updateOrderStatus(id: number, body: Row): Promise<Result> {
   return { status: 204 }
 }
 
+async function deleteOrder(id: number): Promise<Result> {
+  const { data, error } = await db
+    .from('orders')
+    .delete()
+    .eq('id', id)
+    .select('id')
+
+  if (error) internal('delete order', error)
+  if (!data || data.length === 0) throw new HttpError(404, 'الطلب غير موجود.')
+  return { status: 204 }
+}
+
 // ---------------------------------------------------------------------------
 // Admin: products, variants and photos
 // ---------------------------------------------------------------------------
@@ -588,6 +600,34 @@ async function setProductActive(id: number, body: Row): Promise<Result> {
 
   if (error) internal('set product active', error)
   if (!data || data.length === 0) throw new HttpError(404, 'المنتج غير موجود.')
+  return { status: 204 }
+}
+
+async function deleteProduct(id: number): Promise<Result> {
+  // Read the photo paths before the row disappears: product_images cascades with
+  // the product, so once it is deleted there is no way to find the objects.
+  const { data: images, error: imagesError } = await db
+    .from('product_images')
+    .select('storage_path')
+    .eq('product_id', id)
+
+  if (imagesError) internal('product image lookup', imagesError)
+
+  const { data, error } = await db.from('products').delete().eq('id', id).select('id')
+  if (error) internal('delete product', error)
+  if (!data || data.length === 0) throw new HttpError(404, 'المنتج غير موجود.')
+
+  // The catalogue row is already gone; a storage failure only leaves unused files,
+  // whereas removing the files first could leave a product showing broken images.
+  if (images && images.length > 0) {
+    const { error: storageError } = await db.storage
+      .from(BUCKET)
+      .remove(images.map((image) => image.storage_path))
+    if (storageError) {
+      console.error('product image cleanup failed:', storageError.message)
+    }
+  }
+
   return { status: 204 }
 }
 
@@ -915,6 +955,7 @@ async function route(req: Request, url: URL, path: string): Promise<Result> {
       if (parts[3] === 'status' && method === 'PUT') {
         return updateOrderStatus(id, await bodyJson(req))
       }
+      if (!parts[3] && method === 'DELETE') return deleteOrder(id)
     }
 
     if (section === 'products') {
@@ -924,6 +965,7 @@ async function route(req: Request, url: URL, path: string): Promise<Result> {
       const productId = pathId(parts[2])
 
       if (!parts[3] && method === 'PUT') return updateProduct(productId, await bodyJson(req))
+      if (!parts[3] && method === 'DELETE') return deleteProduct(productId)
       if (parts[3] === 'active' && method === 'PATCH') {
         return setProductActive(productId, await bodyJson(req))
       }

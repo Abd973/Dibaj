@@ -8,9 +8,9 @@ interface BrandLockupProps {
 
 /**
  * The store's brand lockup: the Arabic calligraphy mark, the DIBAJ wordmark in
- * a Roman inscriptional serif with a metallic gold finish, and the English
- * descriptor beneath it. The header and footer share this component so the two
- * lockups can never drift apart.
+ * a Roman inscriptional serif set in flat antique champagne gold (#A97E52), and
+ * the English descriptor beneath it. The header and footer share this component
+ * so the two lockups can never drift apart.
  */
 export default function BrandLockup({ className }: BrandLockupProps) {
   return (
