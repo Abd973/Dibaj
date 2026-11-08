@@ -15,6 +15,10 @@ export interface ReviewSectionProps {
  *
  * A review can be a quote, a photo/screenshot, or both, because feedback often
  * arrives as a WhatsApp screenshot rather than as text to retype.
+ *
+ * On phones the cards sit in a swipeable row (see ReviewsSection.css); the
+ * screenshots are shown in place and are not links, so a tap never opens a new
+ * tab.
  */
 export default function ReviewsSection({ reviews }: ReviewSectionProps) {
   if (reviews.length === 0) {
@@ -25,7 +29,7 @@ export default function ReviewsSection({ reviews }: ReviewSectionProps) {
     <section className="section reviews" aria-labelledby="reviews-title">
       <div className="container">
         <h2 id="reviews-title" className="reviews__title">
-          آراء عملائنا        
+          آراء عملائنا
         </h2>
 
         <ul className="reviews__list">
@@ -33,24 +37,13 @@ export default function ReviewsSection({ reviews }: ReviewSectionProps) {
             <li key={`${index}`}>
               <figure className="review-card">
                 {review.image && (
-                  // Feedback screenshots are small in a card, so the image opens
-                  // full size in a new tab.
-                  <a
-                    className="review-card__media"
-                    href={review.image}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="عرض صورة رأي العميل"
-                  >
-                    <img
-                      className="review-card__image"
-                      src={review.image}
-                      alt={review.imageAlt ?? ''}
-                      loading="lazy"
-                    />
-                  </a>
+                  <img
+                    className="review-card__image"
+                    src={review.image}
+                    alt={review.imageAlt ?? ''}
+                    loading="lazy"
+                  />
                 )}
-
 
                 {/* <figcaption className="review-card__name">العميل</figcaption> */}
               </figure>

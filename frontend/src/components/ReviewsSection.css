@@ -27,10 +27,6 @@
   box-shadow: var(--shadow-soft);
 }
 
-.review-card__media {
-  display: block;
-}
-
 /* `contain`, not `cover`: a feedback screenshot must not lose its text. */
 .review-card__image {
   width: 100%;
@@ -52,6 +48,52 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--color-muted);
+}
+
+/*
+ * Phones: the cards become a swipeable row instead of a long vertical stack.
+ * The swiping is native horizontal scrolling with `scroll-snap`, so there is no
+ * carousel library, no JavaScript and no extra bundle weight. Snapping keeps a
+ * card centred rather than stopped half-cut, and the list bleeds past the
+ * container padding so the next card peeks in and shows there is more to swipe.
+ */
+@media (max-width: 719px) {
+  .reviews__list {
+    display: flex;
+    gap: var(--space-3);
+    max-width: none;
+    margin-inline: calc(var(--space-5) * -1);
+    padding-inline: var(--space-5);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--space-5);
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .reviews__list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .reviews__list > li {
+    flex: 0 0 82%;
+    scroll-snap-align: center;
+  }
+
+  /* A lone review should fill the row instead of sitting beside empty space. */
+  .reviews__list > li:only-child {
+    flex-basis: 100%;
+  }
+}
+
+/* Narrow phones shrink the container padding, so the bleed shrinks with it. */
+@media (max-width: 480px) {
+  .reviews__list {
+    margin-inline: calc(var(--space-4) * -1);
+    padding-inline: var(--space-4);
+    scroll-padding-inline: var(--space-4);
+  }
 }
 
 @media (min-width: 720px) {
