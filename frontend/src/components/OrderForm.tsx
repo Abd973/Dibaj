@@ -4,6 +4,7 @@ import type { Product } from '../types/product';
 import type { City, ShippingRate } from '../types/order';
 import { formatPrice } from '../lib/format';
 import { colourSwatch } from '../lib/colourSwatch';
+import { PRODUCT_PLACEHOLDER } from '../lib/productImage';
 import PriceTag from './PriceTag';
 import { api, ApiError, resolveImageUrl } from '../lib/api';
 import './OrderForm.css';
@@ -366,8 +367,8 @@ export default function OrderForm({
     <div className="order-form">
       <div className="order-form__summary">
         <img
-          className="order-form__thumb"
-          src={image ? resolveImageUrl(image.url) : '/product-placeholder.svg'}
+          className={image ? 'order-form__thumb' : 'order-form__thumb is-placeholder'}
+          src={image ? resolveImageUrl(image.url) : PRODUCT_PLACEHOLDER}
           alt={image?.alt ?? product.name}
         />
         <div>
