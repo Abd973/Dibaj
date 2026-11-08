@@ -18,9 +18,9 @@
   padding: var(--space-4);
 }
 
-/* A card-sized photo: the gallery's 4:5 portrait is too tall in a list. */
+/* The gallery's 2:3 frame matches the artwork, so cards keep it too. */
 .offer__media .product-gallery__main img {
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 2 / 3;
 }
 
 .offer__body {
@@ -37,8 +37,8 @@
   font-family: 'Tajawal', sans-serif;
   font-weight: 400;
   white-space: pre-line;
-  color: var(--color-muted);
-  font-size: 15px;
+  color: black;
+  font-size: 16px;
   line-height: 1.8;
 }
 
@@ -79,7 +79,7 @@
   }
 
   .offer__media .product-gallery__main img {
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 2 / 3;
   }
 
   .offer__form {

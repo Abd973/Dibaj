@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Product } from '../types/product';
 import OrderForm from '../components/OrderForm';
 import ProductOffer from '../components/ProductOffer';
+import InspectionSection from '../components/InspectionSection';
 import ReviewsSection from '../components/ReviewsSection';
 import { customerReviews, whatsappLink } from '../config';
 import { api } from '../lib/api';
@@ -120,6 +121,8 @@ export default function HomePage() {
           )}
         </div>
       </section>
+
+      <InspectionSection />
 
       {/* Renders nothing until the seller adds real feedback in config.ts. */}
       <ReviewsSection reviews={customerReviews} />

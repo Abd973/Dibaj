@@ -12,9 +12,26 @@
 }
 
 .product-gallery__main img {
+  display: block;
   width: 100%;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
+  /*
+   * Product artwork is exported at 2:3 (e.g. 854×1280), so the frame uses the
+   * same ratio and the photo fills it exactly. `contain` is the safety net: any
+   * other ratio is letterboxed instead of cropped, because cutting a poster's
+   * logo or wording is worse than showing a little background at the edges.
+   */
+  aspect-ratio: 2 / 3;
+  object-fit: contain;
+  object-position: center;
+}
+
+/*
+ * The fallback artwork is also a portrait poster. `contain` keeps the whole
+ * poster visible, and the small padding keeps it off the frame edge.
+ */
+.product-gallery__main img.is-placeholder {
+  object-fit: contain;
+  padding: var(--space-2);
 }
 
 .product-gallery__thumbs {
@@ -28,7 +45,7 @@
 
 .product-gallery__thumb {
   width: 72px;
-  height: 88px;
+  height: 108px;
   padding: 0;
   overflow: hidden;
   background: var(--color-surface);
@@ -42,8 +59,12 @@
   box-shadow: 0 0 0 2px var(--color-primary-soft);
 }
 
+/*
+ * Thumbnails use the same 2:3 ratio as the artwork, so they are not cropped
+ * either. `contain` keeps photos with another ratio fully visible.
+ */
 .product-gallery__thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }

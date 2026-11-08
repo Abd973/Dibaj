@@ -1,9 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../lib/api';
 import { useApiData } from '../../lib/useApiData';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import { orderStatuses, orderStatusLabels } from '../../lib/orderStatus';
-import type { OrderDetail, OrderStatus } from '../../types/order';
+import type { OrderStatus } from '../../types/order';
 
 interface OrderDetailViewProps {
   orderId: number;
@@ -11,29 +11,7 @@ interface OrderDetailViewProps {
   onChanged: () => void;
 }
 
-/** Text the seller can paste into the shipping company's own system. */
-function shippingSummary(order: OrderDetail): string {
-  const products = order.items
-    .map((item) =>
-      [item.productName, item.variantName, `× ${item.quantity}`].filter(Boolean).join(' - '),
-    )
-    .join('\n');
-
-  return [
-    `طلب: ${order.orderReference}`,
-    `الاسم: ${order.customerName}`,
-    `الهاتف: ${order.customerPhone}${order.customerPhoneAlt ? ` / ${order.customerPhoneAlt}` : ''}`,
-    `المحافظة: ${order.governorate}`,
-    `المدينة: ${order.city}`,
-    `العنوان: ${order.deliveryAddress}`,
-    `المنتجات: ${products}`,
-    `الإجمالي: ${order.total} ج.م (الشحن ${order.shippingFee} + المنتجات ${order.subtotal})`,
-    order.notes ? `ملاحظات: ${order.notes}` : '',
-  ]
-    .filter(Boolean)
-    .join('\n');
-}
-
+/** One order: customer and delivery details, the priced items, and its status. */
 export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDetailViewProps) {
   const loadOrder = useCallback(() => api.getOrder(orderId), [orderId]);
   const order = useApiData(loadOrder);
@@ -41,6 +19,18 @@ export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDet
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [copiedAddress, setCopiedAddress] = useState(false);
+  const copyResetTimer = useRef<number | null>(null);
+
+  // Clear a pending "copied" reset so it cannot fire after the view unmounts.
+  useEffect(
+    () => () => {
+      if (copyResetTimer.current !== null) {
+        window.clearTimeout(copyResetTimer.current);
+      }
+    },
+    [],
+  );
 
   // Derived during render: the select follows the saved status until edited.
   const status = draftStatus ?? order.data?.status ?? 'NEW';
@@ -67,15 +57,25 @@ export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDet
     }
   }
 
-  async function copyForShipping() {
+  /**
+   * The seller pastes the free-text address into the shipping company's form,
+   * which already has separate governorate/city fields, so copy exactly the
+   * «العنوان بالتفصيل» value and nothing else.
+   */
+  async function copyAddress() {
     if (!order.data) {
       return;
     }
     try {
-      await navigator.clipboard.writeText(shippingSummary(order.data));
-      setMessage('تم نسخ بيانات الطلب لاستخدامها في منصة الشحن.');
+      await navigator.clipboard.writeText(order.data.deliveryAddress);
+      setActionError(null);
+      setCopiedAddress(true);
+      if (copyResetTimer.current !== null) {
+        window.clearTimeout(copyResetTimer.current);
+      }
+      copyResetTimer.current = window.setTimeout(() => setCopiedAddress(false), 2000);
     } catch {
-      setActionError('تعذر النسخ من المتصفح. يمكنك تحديد البيانات ونسخها يدويًا.');
+      setActionError('تعذر النسخ من المتصفح. يمكنك تحديد العنوان ونسخه يدويًا.');
     }
   }
 
@@ -134,7 +134,19 @@ export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDet
             </div>
 
             <div className="order-detail__block">
-              <h3 className="order-detail__label">عنوان التوصيل</h3>
+              <div className="order-detail__block-head">
+                <h3 className="order-detail__label">عنوان التوصيل</h3>
+                <button
+                  type="button"
+                  className="btn btn--ghost order-detail__copy"
+                  onClick={copyAddress}
+                >
+                  {copiedAddress ? 'تم النسخ ✓' : 'نسخ العنوان'}
+                </button>
+                <span className="visually-hidden" role="status">
+                  {copiedAddress ? 'تم نسخ العنوان.' : ''}
+                </span>
+              </div>
               <p>{order.data.governorate}</p>
               <p>{order.data.city}</p>
               <p>{order.data.deliveryAddress}</p>
@@ -186,12 +198,6 @@ export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDet
               <span>الإجمالي</span>
               <span>{formatPrice(order.data.total)}</span>
             </div>
-          </div>
-
-          <div className="order-detail__actions">
-            <button type="button" className="btn btn--outline" onClick={copyForShipping}>
-              نسخ بيانات الشحن
-            </button>
           </div>
 
           <div className="order-detail__status">

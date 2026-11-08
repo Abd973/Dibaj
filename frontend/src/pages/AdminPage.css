@@ -328,6 +328,20 @@
   font-weight: 600;
 }
 
+/* Label plus the «نسخ العنوان» button, kept together above the address lines. */
+.order-detail__block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.order-detail__copy {
+  padding: 2px 10px;
+  font-size: 13px;
+}
+
 .order-detail__phone {
   color: var(--color-primary);
   font-weight: 700;
@@ -372,12 +386,6 @@
   font-size: 17px;
 }
 
-.order-detail__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .order-detail__status {
   display: grid;
   gap: var(--space-2);
@@ -415,7 +423,7 @@
 .image-row__thumb {
   width: 48px;
   height: 48px;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: var(--radius-sm);
   background: var(--color-primary-soft);
 }

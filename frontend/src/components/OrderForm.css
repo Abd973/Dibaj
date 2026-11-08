@@ -21,6 +21,12 @@
   background: var(--color-primary-soft);
 }
 
+/* The 2:3 fallback poster is shown whole instead of cropped to 64×64. */
+.order-form__thumb.is-placeholder {
+  object-fit: contain;
+  padding: 2px;
+}
+
 .order-form__name {
   font-size: 18px;
 }

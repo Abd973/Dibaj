@@ -122,7 +122,20 @@ export const marketing = {
      *   image: '/reviews/amal.jpg', imageAlt: 'صورة من رسالة العميلة' },
      */
     reviews: [] as { name: string; text: string }[],
-  },  } as const;
+  },
+
+  /**
+   * «سياسة الاستلام والمعاينة» shown right after the catalogue.
+   *
+   * Marketing copy lives in code for now, so changing it needs a deploy. Every
+   * promise here must stay true: the customer reads it as a guarantee.
+   */
+  receivingPolicy: {
+    title: 'سياسة الاستلام والمعاينة',
+    inspection: 'متاح معاينة قبل الاستلام للتأكد من جودة المنتج والقياس…',
+    noShippingFeeOnMismatch: 'بدون دفع أي مصاريف شحن في حالة مخالفة الواقع للصور.',
+  },
+} as const;
 
 /** One piece of real customer feedback shown in the «آراء العملاء» section. */
 export interface CustomerReview {

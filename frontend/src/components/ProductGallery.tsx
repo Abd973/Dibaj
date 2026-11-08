@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ProductImage } from '../types/product';
 import { resolveImageUrl } from '../lib/api';
+import { PRODUCT_PLACEHOLDER } from '../lib/productImage';
 import './ProductGallery.css';
 
 interface ProductGalleryProps {
@@ -20,7 +21,8 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
     <div className="product-gallery">
       <div className="product-gallery__main">
         <img
-          src={currentImage ? resolveImageUrl(currentImage.url) : '/product-placeholder.svg'}
+          className={currentImage ? undefined : 'is-placeholder'}
+          src={currentImage ? resolveImageUrl(currentImage.url) : PRODUCT_PLACEHOLDER}
           alt={currentImage?.alt ?? productName}
         />
       </div>
