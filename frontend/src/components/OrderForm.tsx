@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import type { Product } from '../types/product';
 import type { City, ShippingRate } from '../types/order';
 import { formatPrice } from '../lib/format';
+import { colourSwatch } from '../lib/colourSwatch';
 import PriceTag from './PriceTag';
 import { api, ApiError, resolveImageUrl } from '../lib/api';
 import './OrderForm.css';
@@ -236,6 +237,8 @@ export default function OrderForm({
     .map((variant) => ({
       key: String(variant.id),
       name: variant.name,
+      /** `null` for a colour name the swatch table does not know. */
+      swatch: colourSwatch(variant.name),
       quantity: values.quantities[String(variant.id)] ?? 0,
     }))
     .filter((line) => line.quantity > 0);
@@ -385,9 +388,20 @@ export default function OrderForm({
             <div className="colour-list">
               {product.variants.map((variant) => {
                 const key = String(variant.id);
+                const swatch = colourSwatch(variant.name);
                 return (
                   <div className="colour-row" key={variant.id}>
-                    <span className="colour-row__name">{variant.name}</span>
+                    <span className="colour-row__label">
+                      {/* Purely visual: the colour name beside it says the same thing. */}
+                      {swatch && (
+                        <span
+                          className="colour-row__swatch"
+                          style={{ backgroundColor: swatch }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="colour-row__name">{variant.name}</span>
+                    </span>
                     <QuantityStepper
                       name={variant.name}
                       quantity={values.quantities[key] ?? 0}
@@ -612,7 +626,14 @@ export default function OrderForm({
             lines.length > 0 ? (
               lines.map((line) => (
                 <div className="order-form__total-row order-form__total-row--line" key={line.key}>
-                  <span>
+                  <span className="colour-line__label">
+                    {line.swatch && (
+                      <span
+                        className="colour-row__swatch"
+                        style={{ backgroundColor: line.swatch }}
+                        aria-hidden="true"
+                      />
+                    )}
                     {line.name} × {line.quantity}
                   </span>
                   <span>{formatPrice(product.price * line.quantity)}</span>
