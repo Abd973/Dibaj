@@ -162,6 +162,8 @@ export const api = {
   getOrder: (id: number) => request<OrderDetail>(`/admin/orders/${id}`, {}, { auth: true }),
   updateOrderStatus: (id: number, status: OrderStatus) =>
     request<void>(`/admin/orders/${id}/status`, { method: 'PUT', ...jsonBody({ status }) }, { auth: true }),
+  deleteOrder: (id: number) =>
+    request<void>(`/admin/orders/${id}`, { method: 'DELETE' }, { auth: true }),
 
   // --- Admin products ---
   listAllProducts: () => request<AdminProduct[]>('/admin/products', {}, { auth: true }),
@@ -169,6 +171,8 @@ export const api = {
     request<AdminProduct>('/admin/products', { method: 'POST', ...jsonBody(payload) }, { auth: true }),
   updateProduct: (id: number, payload: ProductWritePayload) =>
     request<AdminProduct>(`/admin/products/${id}`, { method: 'PUT', ...jsonBody(payload) }, { auth: true }),
+  deleteProduct: (id: number) =>
+    request<void>(`/admin/products/${id}`, { method: 'DELETE' }, { auth: true }),
   setProductActive: (id: number, active: boolean) =>
     request<void>(
       `/admin/products/${id}/active`,

@@ -183,6 +183,24 @@
   gap: var(--space-2);
 }
 
+/* Inline destructive confirmation, shown in place of window.confirm(). */
+.row-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  grid-column: 1 / -1;
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--color-border);
+}
+
+.row-confirm__text {
+  flex: 1 1 220px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
 .admin-inline-row .btn,
 .admin-inline-form .btn,
 .admin-list .btn {

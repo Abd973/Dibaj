@@ -3,7 +3,7 @@ import BrandLockup from './BrandLockup';
 import { MessengerIcon, WhatsAppIcon } from './ContactIcons';
 import './Footer.css';
 
-const currentYear = new Date().getFullYear();
+
 
 export default function Footer() {
   return (
@@ -42,8 +42,8 @@ export default function Footer() {
 
       <div className="container site-footer__bottom">
         <p dir="ltr">
-          <bdi dir="ltr">© {currentYear}</bdi>
-          {" "}
+          {/* <bdi dir="ltr">© {currentYear}</bdi>
+          {" "} */}
           <bdi dir="rtl"> مكتب صناع الجودة للتوريدات.</bdi>  
         </p>
       </div>

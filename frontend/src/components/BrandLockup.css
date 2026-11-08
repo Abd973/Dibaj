@@ -1,4 +1,4 @@
-/* Shared brand lockup: mark, gold serif wordmark, spaced sans descriptor. */
+/* Shared brand lockup: mark, bronze serif wordmark, spaced sans descriptor. */
 
 .brand-lockup {
   display: inline-flex;
@@ -16,10 +16,11 @@
 }
 
 /*
- * Metallic gold: the gradient is painted into the glyphs and a soft shadow sits
- * underneath, which reads as an engraved metal wordmark. The Latin word is set
- * LTR so its trailing letter-space can be balanced by the matching start
- * padding — otherwise the extra tracking makes it look off-centre.
+ * Flat antique champagne gold / warm bronze (#A97E52): no gradient and no
+ * drop shadow, so the wordmark reads as one even colour rather than shaded
+ * metal. The Latin word is set LTR so its trailing letter-space can be balanced
+ * by the matching start padding — otherwise the extra tracking makes it look
+ * off-centre.
  */
 .brand-lockup__name {
   direction: ltr;
@@ -29,19 +30,7 @@
   letter-spacing: 0.14em;
   padding-inline-start: 0.14em;
   text-transform: uppercase;
-  background: linear-gradient(180deg, #f9edc4 0%, #dcb85f 36%, #a97a2e 66%, #f3da93 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 1px 1px rgba(35, 26, 22, 0.45));
-}
-
-/* Older browsers without text clipping still get a solid gold wordmark. */
-@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
-  .brand-lockup__name {
-    color: var(--color-accent);
-    filter: none;
-  }
+  color: var(--color-wordmark);
 }
 
 .brand-lockup__tagline {
@@ -55,7 +44,7 @@
   color: var(--brand-tagline-color, var(--color-text));
 }
 
-/* Footer variant: larger mark, same gold wordmark, light subtitle because the
+/* Footer variant: larger mark, same bronze wordmark, light subtitle because the
    footer is dark maroon and dark charcoal would disappear on it. */
 .brand-lockup--footer .brand-lockup__mark {
   height: 44px;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../../lib/api';
+import { api, ApiError } from '../../lib/api';
 import { useApiData } from '../../lib/useApiData';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import { orderStatusLabels } from '../../lib/orderStatus';
@@ -8,6 +8,10 @@ import OrderDetailView from './OrderDetailView';
 export default function OrdersPanel() {
   const orders = useApiData(api.listOrders);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   if (selectedId !== null) {
     return (
@@ -17,6 +21,26 @@ export default function OrdersPanel() {
         onChanged={orders.reload}
       />
     );
+  }
+
+  async function handleDeleteOrder(id: number) {
+    setMessage(null);
+    setActionError(null);
+    setDeletingId(id);
+
+    try {
+      await api.deleteOrder(id);
+      setConfirmingId(null);
+      setMessage('تم حذف الطلب.');
+      orders.reload();
+    } catch (cause) {
+      setConfirmingId(null);
+      setActionError(
+        cause instanceof ApiError ? cause.message : 'تعذر حذف الطلب. يرجى المحاولة مرة أخرى.',
+      );
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   return (
@@ -70,17 +94,70 @@ export default function OrdersPanel() {
                   {orderStatusLabels[order.status]}
                 </span>
                 <span className="order-row__total">{formatPrice(order.total)}</span>
-                <button
-                  type="button"
-                  className="btn btn--outline"
-                  onClick={() => setSelectedId(order.id)}
-                >
-                  التفاصيل
-                </button>
+                <div className="admin-inline-row__actions">
+                  <button
+                    type="button"
+                    className="btn btn--outline"
+                    onClick={() => {
+                      setConfirmingId(null);
+                      setSelectedId(order.id);
+                    }}
+                  >
+                    التفاصيل
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={() => {
+                      setActionError(null);
+                      setMessage(null);
+                      setConfirmingId(order.id);
+                    }}
+                    disabled={deletingId === order.id}
+                  >
+                    حذف
+                  </button>
+                </div>
               </div>
+
+              {confirmingId === order.id && (
+                <div className="row-confirm" role="group" aria-label="تأكيد حذف الطلب">
+                  <p className="row-confirm__text">
+                    حذف الطلب <span dir="ltr">{order.orderReference}</span> نهائيًا؟ لا يمكن
+                    التراجع عن هذا الإجراء.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn--danger"
+                    onClick={() => handleDeleteOrder(order.id)}
+                    disabled={deletingId === order.id}
+                  >
+                    {deletingId === order.id ? 'جارٍ الحذف…' : 'نعم، احذف'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={() => setConfirmingId(null)}
+                    disabled={deletingId === order.id}
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
+      )}
+
+      {message && (
+        <p className="admin-success" role="status">
+          {message}
+        </p>
+      )}
+      {actionError && (
+        <p className="field__error" role="alert">
+          {actionError}
+        </p>
       )}
     </section>
   );

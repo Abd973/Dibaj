@@ -9,6 +9,9 @@ export default function ProductsPanel() {
   const products = useApiData(api.listAllProducts);
   const [selection, setSelection] = useState<number | 'new' | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const selected =
     typeof selection === 'number'
@@ -29,6 +32,24 @@ export default function ProductsPanel() {
       setToggleError(
         cause instanceof ApiError ? cause.message : 'تعذر تحديث حالة المنتج. حاول مرة أخرى.',
       );
+    }
+  }
+
+  async function deleteProduct(product: AdminProduct) {
+    setDeleteError(null);
+    setDeletingId(product.id);
+
+    try {
+      await api.deleteProduct(product.id);
+      setConfirmingId(null);
+      products.reload();
+    } catch (cause) {
+      setConfirmingId(null);
+      setDeleteError(
+        cause instanceof ApiError ? cause.message : 'تعذر حذف المنتج. حاول مرة أخرى.',
+      );
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -91,6 +112,12 @@ export default function ProductsPanel() {
         </p>
       )}
 
+      {deleteError && (
+        <p className="field__error" role="alert">
+          {deleteError}
+        </p>
+      )}
+
       {products.data && products.data.length === 0 && (
         <p className="admin-muted">
           لا توجد منتجات بعد. أضف أول منتج ليظهر للعملاء في صفحة المتجر.
@@ -127,7 +154,43 @@ export default function ProductsPanel() {
                 >
                   تعديل
                 </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setConfirmingId(product.id);
+                  }}
+                  disabled={deletingId === product.id}
+                >
+                  حذف
+                </button>
               </div>
+
+              {confirmingId === product.id && (
+                <div className="row-confirm" role="group" aria-label="تأكيد حذف المنتج">
+                  <p className="row-confirm__text">
+                    حذف «{product.name}» نهائيًا مع ألوانه وصوره؟ الطلبات السابقة تحتفظ
+                    ببياناتها ولا تتأثر.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn--danger"
+                    onClick={() => deleteProduct(product)}
+                    disabled={deletingId === product.id}
+                  >
+                    {deletingId === product.id ? 'جارٍ الحذف…' : 'نعم، احذف'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={() => setConfirmingId(null)}
+                    disabled={deletingId === product.id}
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
