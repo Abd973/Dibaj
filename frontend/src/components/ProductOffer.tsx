@@ -45,11 +45,10 @@ export default function ProductOffer({ product, expanded, onToggle, children }: 
 
 
           <div className="offer__footer">
-            <PriceTag
-              className="offer__price"
-              price={product.price}
-              compareAtPrice={product.compareAtPrice}
-            />
+            {/*
+             * RTL flex puts the first child on the right. The main CTA goes
+             * there so it sits under the customer's right thumb on phones.
+             */}
             <button
               type="button"
               className="btn btn--primary btn--lg"
@@ -59,6 +58,11 @@ export default function ProductOffer({ product, expanded, onToggle, children }: 
             >
               {expanded ? 'إغلاق النموذج' : marketing.product.primaryCta}
             </button>
+            <PriceTag
+              className="offer__price"
+              price={product.price}
+              compareAtPrice={product.compareAtPrice}
+            />
           </div>
         </div>
       </div>
