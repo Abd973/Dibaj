@@ -188,8 +188,21 @@ button {
   font-family: var(--font-body);
   font-size: 16px;
   font-weight: 600;
+  /*
+   * Touch devices otherwise flash their own grey/blue rectangle over the button
+   * while it is pressed, and a long press selects the label text. The brand
+   * press feedback comes from :active below; keyboard focus still uses the
+   * global :focus-visible ring.
+   */
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
   transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease,
     transform 0.08s ease, box-shadow 0.18s ease;
+}
+
+/* A mouse/touch click should not leave the UA focus ring behind. */
+.btn:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .btn:active {
