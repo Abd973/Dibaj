@@ -19,7 +19,7 @@ export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDet
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [copiedAddress, setCopiedAddress] = useState(false);
+  const [copiedField, setCopiedField] = useState<'address' | 'notes' | null>(null);
   const copyResetTimer = useRef<number | null>(null);
 
   // Clear a pending "copied" reset so it cannot fire after the view unmounts.
@@ -57,6 +57,15 @@ export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDet
     }
   }
 
+  /** Show «تم النسخ» next to one block for two seconds. */
+  function markCopied(field: 'address' | 'notes') {
+    setCopiedField(field);
+    if (copyResetTimer.current !== null) {
+      window.clearTimeout(copyResetTimer.current);
+    }
+    copyResetTimer.current = window.setTimeout(() => setCopiedField(null), 2000);
+  }
+
   /**
    * The seller pastes the free-text address into the shipping company's form,
    * which already has separate governorate/city fields, so copy exactly the
@@ -69,13 +78,24 @@ export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDet
     try {
       await navigator.clipboard.writeText(order.data.deliveryAddress);
       setActionError(null);
-      setCopiedAddress(true);
-      if (copyResetTimer.current !== null) {
-        window.clearTimeout(copyResetTimer.current);
-      }
-      copyResetTimer.current = window.setTimeout(() => setCopiedAddress(false), 2000);
+      markCopied('address');
     } catch {
       setActionError('تعذر النسخ من المتصفح. يمكنك تحديد العنوان ونسخه يدويًا.');
+    }
+  }
+
+  /** The optional customer note is copied verbatim, the same way as the address. */
+  async function copyNotes() {
+    const notes = order.data?.notes;
+    if (!notes) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(notes);
+      setActionError(null);
+      markCopied('notes');
+    } catch {
+      setActionError('تعذر النسخ من المتصفح. يمكنك تحديد الملاحظات ونسخها يدويًا.');
     }
   }
 
@@ -141,10 +161,10 @@ export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDet
                   className="btn btn--ghost order-detail__copy"
                   onClick={copyAddress}
                 >
-                  {copiedAddress ? 'تم النسخ ✓' : 'نسخ العنوان'}
+                  {copiedField === 'address' ? 'تم النسخ ✓' : 'نسخ العنوان'}
                 </button>
                 <span className="visually-hidden" role="status">
-                  {copiedAddress ? 'تم نسخ العنوان.' : ''}
+                  {copiedField === 'address' ? 'تم نسخ العنوان.' : ''}
                 </span>
               </div>
               <p>{order.data.governorate}</p>
@@ -154,7 +174,19 @@ export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDet
 
             {order.data.notes && (
               <div className="order-detail__block">
-                <h3 className="order-detail__label">ملاحظات العميل</h3>
+                <div className="order-detail__block-head">
+                  <h3 className="order-detail__label">ملاحظات العميل</h3>
+                  <button
+                    type="button"
+                    className="btn btn--ghost order-detail__copy"
+                    onClick={copyNotes}
+                  >
+                    {copiedField === 'notes' ? 'تم النسخ ✓' : 'نسخ الملاحظات'}
+                  </button>
+                  <span className="visually-hidden" role="status">
+                    {copiedField === 'notes' ? 'تم نسخ الملاحظات.' : ''}
+                  </span>
+                </div>
                 <p>{order.data.notes}</p>
               </div>
             )}

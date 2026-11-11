@@ -34,14 +34,6 @@ export default function AdminPage() {
     };
   }, []);
 
-  async function handleLogout() {
-    try {
-      await api.logout();
-    } finally {
-      setSession({ status: 'anonymous' });
-    }
-  }
-
   return (
     <div className="admin">
       <header className="admin-header">
@@ -54,11 +46,6 @@ export default function AdminPage() {
             <a className="admin-header__link" href="#/">
               المتجر
             </a>
-            {session.status === 'authenticated' && (
-              <button type="button" className="btn btn--outline" onClick={handleLogout}>
-                تسجيل الخروج
-              </button>
-            )}
           </div>
         </div>
       </header>
