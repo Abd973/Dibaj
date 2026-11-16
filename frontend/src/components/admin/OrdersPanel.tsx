@@ -2,11 +2,16 @@ import { useState } from 'react';
 import { api, ApiError } from '../../lib/api';
 import { useApiData } from '../../lib/useApiData';
 import { formatDateTime, formatPrice } from '../../lib/format';
-import { orderStatusLabels } from '../../lib/orderStatus';
+import { orderStatusLabels, orderStatuses } from '../../lib/orderStatus';
+import type { OrderStatus } from '../../types/order';
 import OrderDetailView from './OrderDetailView';
+
+/** `ALL` is the extra «الكل» chip; otherwise an order must match this status. */
+type StatusFilter = OrderStatus | 'ALL';
 
 export default function OrdersPanel() {
   const orders = useApiData(api.listOrders);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -22,6 +27,16 @@ export default function OrdersPanel() {
       />
     );
   }
+
+  // Filtering happens on the already-loaded list, so switching chips is instant
+  // and does not call the API again.
+  const visibleOrders = (orders.data ?? []).filter(
+    (order) => statusFilter === 'ALL' || order.status === statusFilter,
+  );
+
+  // Counts ignore the active filter, so every chip shows the real total.
+  const countFor = (status: StatusFilter) =>
+    (orders.data ?? []).filter((order) => status === 'ALL' || order.status === status).length;
 
   async function handleDeleteOrder(id: number) {
     setMessage(null);
@@ -66,13 +81,50 @@ export default function OrdersPanel() {
         </p>
       )}
 
+      {orders.data && orders.data.length > 0 && (
+        <div className="order-filters" role="group" aria-label="تصفية الطلبات حسب الحالة">
+          <button
+            type="button"
+            className={
+              'order-filters__chip' +
+              (statusFilter === 'ALL' ? ' order-filters__chip--active' : '')
+            }
+            aria-pressed={statusFilter === 'ALL'}
+            onClick={() => setStatusFilter('ALL')}
+          >
+            الكل
+            <span className="order-filters__count">{countFor('ALL')}</span>
+          </button>
+
+          {orderStatuses.map((status) => (
+            <button
+              key={status}
+              type="button"
+              className={
+                'order-filters__chip' +
+                (statusFilter === status ? ' order-filters__chip--active' : '')
+              }
+              aria-pressed={statusFilter === status}
+              onClick={() => setStatusFilter(status)}
+            >
+              {orderStatusLabels[status]}
+              <span className="order-filters__count">{countFor(status)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {orders.data && orders.data.length === 0 && (
         <p className="admin-muted">لا توجد طلبات بعد. ستظهر هنا فور وصول أول طلب.</p>
       )}
 
-      {orders.data && orders.data.length > 0 && (
+      {orders.data && orders.data.length > 0 && visibleOrders.length === 0 && (
+        <p className="admin-muted">لا توجد طلبات بهذه الحالة.</p>
+      )}
+
+      {visibleOrders.length > 0 && (
         <ul className="admin-list">
-          {orders.data.map((order) => (
+          {visibleOrders.map((order) => (
             <li key={order.id} className="admin-list__item order-row">
               <div className="order-row__main">
                 <p className="order-row__ref" dir="ltr">

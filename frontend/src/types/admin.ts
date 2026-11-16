@@ -33,15 +33,6 @@ export interface ProductWritePayload {
   isActive: boolean;
 }
 
-/** A delivery city as seen by the seller: hidden cities are included. */
-export interface AdminCity {
-  id: number;
-  governorate: string;
-  name: string;
-  sortOrder: number;
-  isEnabled: boolean;
-}
-
 export interface VariantWritePayload {
   name: string;
   isActive: boolean;

@@ -1,27 +1,28 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import BrandLockup from '../components/BrandLockup';
+import { useRoute } from '../lib/router';
 import AdminLogin from '../components/admin/AdminLogin';
 import AdminDashboard from '../components/admin/AdminDashboard';
-import { store } from '../config';
 import './AdminPage.css';
 
 type Session =
   | { status: 'checking' }
   | { status: 'anonymous' }
-  | { status: 'authenticated'; email: string };
+  | { status: 'authenticated' };
 
 export default function AdminPage() {
   const [session, setSession] = useState<Session>({ status: 'checking' });
+  const route = useRoute();
+  const section = route.name === 'admin' ? route.section : null;
 
   useEffect(() => {
     let cancelled = false;
 
     api
       .me()
-      .then((me) => {
+      .then(() => {
         if (!cancelled) {
-          setSession({ status: 'authenticated', email: me.email });
+          setSession({ status: 'authenticated' });
         }
       })
       .catch(() => {
@@ -39,22 +40,10 @@ export default function AdminPage() {
     <div className="admin">
       <header className="admin-header">
         <div className="container admin-header__inner">
-          {/*
-           * The same lockup as the storefront header. In RTL it is the first
-           * child, so it sits on the right exactly like the shop's logo.
-           */}
-          <div className="admin-header__brand">
-            <BrandLockup />
-            <div className="admin-header__heading">
-              <p className="admin-header__eyebrow">{store.nameAr}</p>
-              <h1 className="admin-header__title">لوحة التحكم</h1>
-            </div>
-          </div>
-          <div className="admin-header__actions">
-            <a className="admin-header__link" href="#/">
-              المتجر
-            </a>
-          </div>
+          <a className="admin-header__store" href="#/">
+            <StoreIcon />
+            عرض المتجر
+          </a>
         </div>
       </header>
 
@@ -66,15 +55,34 @@ export default function AdminPage() {
         )}
 
         {session.status === 'anonymous' && (
-          <AdminLogin
-            onSuccess={(email) => setSession({ status: 'authenticated', email })}
-          />
+          <AdminLogin onSuccess={() => setSession({ status: 'authenticated' })} />
         )}
 
         {session.status === 'authenticated' && (
-          <AdminDashboard email={session.email} />
+          <AdminDashboard section={section} />
         )}
       </main>
     </div>
+  );
+}
+
+/** A small storefront outline for the «عرض المتجر» link. */
+function StoreIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M4.5 4h15L21 9.5H3L4.5 4Z" />
+      <path d="M3 9.5a2.5 2.5 0 0 0 4.5 0 2.5 2.5 0 0 0 4.5 0 2.5 2.5 0 0 0 4.5 0 2.5 2.5 0 0 0 4.5 0" />
+      <path d="M4.5 12v7.5h15V12" />
+      <path d="M9.5 19.5V15h5v4.5" />
+    </svg>
   );
 }
