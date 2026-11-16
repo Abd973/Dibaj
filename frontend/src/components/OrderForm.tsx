@@ -476,9 +476,6 @@ export default function OrderForm({
                 }
               }}
             />
-            {!errors.phone && (
-              <p className="field__hint">يمكنك كتابة 01012345678 أو +201012345678.</p>
-            )}
             {errors.phone && (
               <p className="field__error" role="alert">
                 {errors.phone}
