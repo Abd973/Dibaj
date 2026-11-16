@@ -172,14 +172,6 @@ function adminProduct(product: Row, variants: Row[], images: Row[]) {
   }
 }
 
-const adminCity = (city: Row) => ({
-  id: city.id,
-  governorate: city.governorate,
-  name: city.name,
-  sortOrder: city.sort_order,
-  isEnabled: city.is_enabled,
-})
-
 const shippingRate = (rate: Row) => ({
   id: rate.id,
   governorate: rate.governorate,
@@ -757,7 +749,7 @@ async function deleteImage(productId: number, imageId: number): Promise<Result> 
 }
 
 // ---------------------------------------------------------------------------
-// Admin: shipping, cities and settings
+// Admin: shipping and settings
 // ---------------------------------------------------------------------------
 
 async function listShippingRates(all: boolean): Promise<Row[]> {
@@ -785,18 +777,6 @@ async function updateShippingRate(id: number, body: Row): Promise<Result> {
   return { status: 204 }
 }
 
-async function adminCities(governorate: string): Promise<Row[]> {
-  if (!governorate) return []
-  const { data, error } = await db
-    .from('cities')
-    .select('id,governorate,name,sort_order,is_enabled')
-    .eq('governorate', governorate)
-    .order('sort_order')
-    .order('name')
-
-  return requireRows('cities', data, error).map(adminCity)
-}
-
 async function publicCities(governorate: string): Promise<Row[]> {
   if (!governorate) return []
   const { data, error } = await db
@@ -808,103 +788,6 @@ async function publicCities(governorate: string): Promise<Row[]> {
     .order('name')
 
   return requireRows('cities', data, error).map((city) => ({ id: city.id, name: city.name }))
-}
-
-function cityName(value: unknown): string {
-  const name = text(value)
-  if (!name) throw new HttpError(400, 'يرجى إدخال اسم المدينة أو المركز.', { name: 'الاسم مطلوب.' })
-  if (name.length > 120) {
-    throw new HttpError(400, 'اسم المدينة أطول من المسموح.', { name: 'الاسم أطول من المسموح.' })
-  }
-  return name
-}
-
-async function createCity(body: Row) {
-  const governorate = text(body.governorate)
-  if (!governorate) throw new HttpError(400, 'يرجى اختيار المحافظة.')
-
-  const { data: rate, error: rateError } = await db
-    .from('shipping_rates')
-    .select('id')
-    .eq('governorate', governorate)
-    .maybeSingle()
-  if (rateError) internal('governorate lookup', rateError)
-  if (!rate) throw new HttpError(400, 'المحافظة غير معروفة.')
-
-  const name = cityName(body.name)
-
-  const { data: last } = await db
-    .from('cities')
-    .select('sort_order')
-    .eq('governorate', governorate)
-    .order('sort_order', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-
-  const { data, error } = await db
-    .from('cities')
-    .insert({
-      governorate,
-      name,
-      sort_order: Number(last?.sort_order ?? 0) + 1,
-      is_enabled: true,
-    })
-    .select('id,governorate,name,sort_order,is_enabled')
-    .single()
-
-  if (error) {
-    if (String(error.code) === '23505') throw new HttpError(409, `«${name}» مسجلة بالفعل في هذه المحافظة.`)
-    internal('create city', error)
-  }
-
-  return { status: 201, body: adminCity(data) }
-}
-
-async function updateCity(id: number, body: Row) {
-  const name = cityName(body.name)
-
-  const { data, error } = await db
-    .from('cities')
-    .update({ name, is_enabled: bool(body.isEnabled, true) })
-    .eq('id', id)
-    .select('id,governorate,name,sort_order,is_enabled')
-
-  if (error) {
-    if (String(error.code) === '23505') throw new HttpError(409, `«${name}» مسجلة بالفعل في هذه المحافظة.`)
-    internal('update city', error)
-  }
-  if (!data || data.length === 0) throw new HttpError(404, 'المدينة غير موجودة.')
-
-  return { body: adminCity(data[0]) }
-}
-
-/**
- * Renumbers the whole list, then swaps the city with its neighbour. Renumbering
- * first keeps the move visible even if two rows share a sort_order.
- */
-async function moveCity(id: number, body: Row): Promise<Result> {
-  const direction = text(body.direction).toLowerCase()
-  if (direction !== 'up' && direction !== 'down') {
-    throw new HttpError(400, 'اتجاه غير معروف.')
-  }
-
-  // Reordering the whole list is a single statement in SQL, so one request can
-  // never leave the list half-renumbered.
-  const { error } = await db.rpc('move_city', { p_id: id, p_direction: direction })
-  if (error) {
-    if (String(error.message).includes('city_not_found')) {
-      throw new HttpError(404, 'المدينة غير موجودة.')
-    }
-    internal('city reorder', error)
-  }
-
-  return { status: 204 }
-}
-
-async function deleteCity(id: number): Promise<Result> {
-  const { error } = await db.from('cities').delete().eq('id', id)
-  if (error) internal('delete city', error)
-  return { status: 204 }
 }
 
 async function freeShippingThreshold(): Promise<number> {
@@ -986,15 +869,6 @@ async function route(req: Request, url: URL, path: string): Promise<Result> {
       if (parts[2] && method === 'PUT') {
         return updateShippingRate(pathId(parts[2]), await bodyJson(req))
       }
-    }
-
-    if (section === 'cities') {
-      if (!parts[2] && method === 'GET') return { body: await adminCities(query('governorate')) }
-      if (!parts[2] && method === 'POST') return createCity(await bodyJson(req))
-      const id = pathId(parts[2])
-      if (parts[3] === 'move' && method === 'PUT') return moveCity(id, await bodyJson(req))
-      if (!parts[3] && method === 'PUT') return updateCity(id, await bodyJson(req))
-      if (!parts[3] && method === 'DELETE') return deleteCity(id)
     }
 
     if (section === 'store-settings' && parts[2] === 'free-shipping-threshold' && method === 'PUT') {

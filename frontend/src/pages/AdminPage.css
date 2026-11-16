@@ -17,59 +17,35 @@
   justify-content: space-between;
 }
 
-.admin-header__brand {
-  display: flex;
-  flex-wrap: wrap;
+.admin-header__store {
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
-}
-
-/*
- * The mark is dark ink on transparency, so on this maroon header it is forced
- * to solid white — the same treatment as the storefront footer. The shared
- * tagline colour is dark body text, which would otherwise disappear here.
- */
-.admin-header .brand-lockup__mark {
-  filter: brightness(0) invert(1);
-  opacity: 0.92;
-}
-
-.admin-header .brand-lockup__tagline {
-  color: #e3cfc9;
-}
-
-.admin-header__heading {
-  display: grid;
-  gap: 2px;
-}
-
-.admin-header__eyebrow {
-  font-size: 13px;
-  color: #e3cfc9;
-}
-
-.admin-header__title {
-  color: #fff;
-  font-size: 22px;
-}
-
-.admin-header__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.admin-header__link {
-  color: #f0dcd9;
-  font-size: 14px;
-  text-decoration: underline;
-}
-
-.admin-header .btn--outline {
-  border-color: #e3cfc9;
-  color: #f6e9e5;
+  gap: var(--space-2);
   padding: 8px 14px;
+  border: 1px solid rgba(240, 220, 217, 0.45);
+  border-radius: 999px;
+  color: #f6e9e5;
   font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease;
+}
+
+.admin-header__store svg {
+  width: 18px;
+  height: 18px;
+}
+
+.admin-header__store:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: #f0dcd9;
+}
+
+.admin-header__store:focus-visible {
+  outline: 2px solid #f0dcd9;
+  outline-offset: 2px;
 }
 
 .admin-main {
@@ -89,28 +65,111 @@
   font-weight: 600;
 }
 
-.admin-tabs {
-  display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
-  padding-bottom: var(--space-1);
+/*
+ * The admin home: a large logo centred above a 2×2 grid of section links. In
+ * RTL the first link («الطلبات») lands in the top-right cell, nearest the
+ * seller's right hand.
+ */
+.admin-hub {
+  display: grid;
+  justify-items: center;
+  gap: clamp(var(--space-5), 6vw, var(--space-6));
+  max-width: 560px;
+  margin: clamp(var(--space-5), 7vh, 4rem) auto;
 }
 
-.admin-tabs__tab {
-  flex: 0 0 auto;
-  padding: 9px 18px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
+.admin-hub__logo {
+  display: grid;
+  place-items: center;
+  width: clamp(160px, 42vw, 240px);
+  aspect-ratio: 1;
+  padding: var(--space-5);
+  border: 1px dashed var(--color-border);
+  border-radius: 50%;
   background: var(--color-surface);
-  color: var(--color-text);
-  font-weight: 600;
-  font-size: 15px;
+  box-shadow: var(--shadow-soft);
 }
 
-.admin-tabs__tab--active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: #fff;
+/* A larger version of the shared lockup, sized to stay inside the ring. */
+.admin-hub .brand-lockup__mark {
+  height: clamp(50px, 13vw, 74px);
+}
+
+.admin-hub .brand-lockup__name {
+  font-size: clamp(26px, 7vw, 38px);
+}
+
+.admin-hub .brand-lockup__tagline {
+  font-size: clamp(8px, 2vw, 10px);
+  letter-spacing: 0.22em;
+  padding-inline-start: 0.22em;
+}
+
+/* Two columns × two rows; source order fills the right-hand cells first. */
+.admin-hub__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.admin-hub__btn {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: clamp(64px, 17vw, 86px);
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-family: var(--font-heading);
+  font-size: clamp(16px, 4.5vw, 19px);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: var(--shadow-soft);
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease,
+    background 140ms ease;
+}
+
+.admin-hub__btn:hover {
+  transform: translateY(-2px);
+  background: var(--color-primary-soft);
+  box-shadow: var(--shadow);
+}
+
+.admin-hub__btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* A section page: back link, then the existing panel card. */
+.admin-section-page {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.admin-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-back:hover {
+  text-decoration: underline;
+}
+
+.admin-back:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .admin-card {
@@ -298,6 +357,53 @@
 }
 
 /* Orders */
+.order-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.order-filters__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.order-filters__chip:hover {
+  background: var(--color-primary-soft);
+}
+
+.order-filters__chip--active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+/* Count badge: real total per status, independent of the active filter. */
+.order-filters__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: var(--color-bg);
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.order-filters__chip--active .order-filters__count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
 .order-row {
   grid-template-columns: 1fr;
 }
@@ -483,26 +589,6 @@
 
 .shipping-row__fields .field__input {
   max-width: 110px;
-}
-
-/* Delivery cities */
-.city-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.city-row .field__input {
-  flex: 1 1 180px;
-  max-width: 320px;
-}
-
-.city-row__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-inline-start: auto;
 }
 
 @media (min-width: 640px) {

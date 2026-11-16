@@ -87,7 +87,7 @@ The inline order form collects the minimum information needed to contact the cus
 - Detailed address (free text)
 - Optional order notes
 
-Delivery destination has three levels: governorate → city → detailed address. The governorate is chosen from the enabled shipping rates; the city comes from a seller-managed reference list that is independent of pricing, with a "غير ذلك" option that opens a free-text box so a customer whose city is missing can still order. The detailed address always stays free text.
+Delivery destination has three levels: governorate → city → detailed address. The governorate is chosen from the enabled shipping rates; the city comes from a seeded reference list that is independent of pricing, with a "غير ذلك" option that opens a free-text box so a customer whose city is missing can still order. The detailed address always stays free text.
 
 ### Cities list
 - `cities` holds the selectable مراكز ومدن per governorate and is seeded with a starter list for all 27 governorates.
@@ -137,7 +137,8 @@ The private dashboard should allow the seller to:
 - Change order status.
 - Create, edit, activate/deactivate, and manage products and variants.
 - Manage governorate shipping rates and destination availability.
-- Manage the delivery-city list of each governorate (add, rename, show/hide, reorder, delete). This is reference data only and never changes a shipping fee.
+
+City management is intentionally not part of the dashboard: the seeded `cities` list is used as-is and maintained through database migrations.
 
 Security requirements:
 - Protect every admin-only frontend route and, critically, every Edge Function behind admin authorization.
@@ -188,7 +189,6 @@ Exact paths and DTOs may change during design, but the API should cover these ca
 - Admin sign-in/sign-out or session/token management, depending on the chosen authentication approach.
 - Create/update/activate/deactivate products, variants, and images.
 - View and manage shipping rates and destination availability.
-- List, add, rename, show/hide, reorder, and delete the cities of a governorate (`/api/admin/cities`).
 - List orders, get order details, and update order status.
 
 All admin endpoints must enforce authorization on the backend. The frontend hiding an admin button or page is not a security control.

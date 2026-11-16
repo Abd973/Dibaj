@@ -1,50 +1,67 @@
-import { useState } from 'react';
-import CitiesPanel from './CitiesPanel';
+import BrandLockup from '../BrandLockup';
+import type { AdminSection } from '../../lib/router';
 import OrdersPanel from './OrdersPanel';
 import ProductsPanel from './ProductsPanel';
 import ShippingPanel from './ShippingPanel';
 import SettingsPanel from './SettingsPanel';
 
-type TabId = 'orders' | 'products' | 'shipping' | 'cities' | 'settings';
-
-const tabs: { id: TabId; label: string }[] = [
+const sections: { id: AdminSection; label: string }[] = [
   { id: 'orders', label: 'الطلبات' },
   { id: 'products', label: 'المنتجات' },
   { id: 'shipping', label: 'الشحن' },
-  { id: 'cities', label: 'المدن' },
   { id: 'settings', label: 'الإعدادات' },
 ];
 
 interface AdminDashboardProps {
-  email: string;
+  /** `null` shows the logo hub; otherwise the chosen section's page. */
+  section: AdminSection | null;
 }
 
-export default function AdminDashboard({ email }: AdminDashboardProps) {
-  const [tab, setTab] = useState<TabId>('orders');
+/**
+ * The admin home: a large store logo with the four section links in a 2×2 grid
+ * underneath. Reading order in RTL puts «الطلبات» on the top right. Each button
+ * is a hash link (`#/admin/orders`, …), so the browser Back button and page
+ * refresh keep the seller in the right section.
+ */
+export default function AdminDashboard({ section }: AdminDashboardProps) {
+  if (section) {
+    return (
+      <div className="admin-section-page">
+        <a className="admin-back" href="#/admin">
+          <span aria-hidden="true">→</span>
+          القائمة
+        </a>
+
+        {section === 'orders' && <OrdersPanel />}
+        {section === 'products' && <ProductsPanel />}
+        {section === 'shipping' && <ShippingPanel />}
+        {section === 'settings' && <SettingsPanel />}
+      </div>
+    );
+  }
 
   return (
     <>
-      <p className="admin-muted">مرحبًا، {email}.</p>
+      <h1 className="visually-hidden">لوحة التحكم</h1>
 
-      <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">
-        {tabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={'admin-tabs__tab' + (tab === item.id ? ' admin-tabs__tab--active' : '')}
-            aria-current={tab === item.id ? 'page' : undefined}
-            onClick={() => setTab(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
+      <div className="admin-hub">
+        {/* Decorative: the links below name every destination. */}
+        <div className="admin-hub__logo">
+          <BrandLockup />
+        </div>
 
-      {tab === 'orders' && <OrdersPanel />}
-      {tab === 'products' && <ProductsPanel />}
-      {tab === 'shipping' && <ShippingPanel />}
-      {tab === 'cities' && <CitiesPanel />}
-      {tab === 'settings' && <SettingsPanel />}
+        <nav className="admin-hub__actions" aria-label="أقسام لوحة التحكم">
+          {sections.map((item) => (
+            <a
+              key={item.id}
+              className={`admin-hub__btn admin-hub__btn--${item.id}`}
+              href={`#/admin/${item.id}`}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      </div>
     </>
   );
 }

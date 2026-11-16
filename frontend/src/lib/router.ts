@@ -11,13 +11,27 @@ import { useEffect, useState } from 'react';
  * are ordered on the home page now, so those older links fall through to it
  * instead of landing on a dead route.
  */
-export type Route = { name: 'home' } | { name: 'admin' };
+export type AdminSection = 'orders' | 'products' | 'shipping' | 'settings';
+
+export type Route = { name: 'home' } | { name: 'admin'; section: AdminSection | null };
+
+const ADMIN_SECTIONS: AdminSection[] = ['orders', 'products', 'shipping', 'settings'];
 
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/^\/+/, '');
 
-  if (path === 'admin' || path.startsWith('admin/')) {
-    return { name: 'admin' };
+  if (path === 'admin') {
+    return { name: 'admin', section: null };
+  }
+
+  if (path.startsWith('admin/')) {
+    const section = path.slice('admin/'.length);
+    return {
+      name: 'admin',
+      section: ADMIN_SECTIONS.includes(section as AdminSection)
+        ? (section as AdminSection)
+        : null,
+    };
   }
 
   return { name: 'home' };

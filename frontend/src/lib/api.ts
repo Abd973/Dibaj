@@ -9,7 +9,6 @@ import type {
   ShippingRate,
 } from '../types/order';
 import type {
-  AdminCity,
   AdminProduct,
   ProductWritePayload,
   VariantWritePayload,
@@ -225,33 +224,6 @@ export const api = {
       { method: 'PUT', ...jsonBody({ fee, isEnabled }) },
       { auth: true },
     ),
-  // --- Admin delivery cities (reference list; shipping fees stay per governorate) ---
-  listAdminCities: (governorate: string) =>
-    request<AdminCity[]>(
-      `/admin/cities?governorate=${encodeURIComponent(governorate)}`,
-      {},
-      { auth: true },
-    ),
-  createCity: (governorate: string, name: string) =>
-    request<AdminCity>(
-      '/admin/cities',
-      { method: 'POST', ...jsonBody({ governorate, name }) },
-      { auth: true },
-    ),
-  updateCity: (id: number, name: string, isEnabled: boolean) =>
-    request<AdminCity>(
-      `/admin/cities/${id}`,
-      { method: 'PUT', ...jsonBody({ name, isEnabled }) },
-      { auth: true },
-    ),
-  moveCity: (id: number, direction: 'up' | 'down') =>
-    request<void>(
-      `/admin/cities/${id}/move`,
-      { method: 'PUT', ...jsonBody({ direction }) },
-      { auth: true },
-    ),
-  deleteCity: (id: number) =>
-    request<void>(`/admin/cities/${id}`, { method: 'DELETE' }, { auth: true }),
   updateFreeShippingThreshold: (minItems: number) =>
     request<void>(
       '/admin/store-settings/free-shipping-threshold',
