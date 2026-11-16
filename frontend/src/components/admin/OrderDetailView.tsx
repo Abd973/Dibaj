@@ -15,8 +15,7 @@ interface OrderDetailViewProps {
 export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDetailViewProps) {
   const loadOrder = useCallback(() => api.getOrder(orderId), [orderId]);
   const order = useApiData(loadOrder);
-  const [draftStatus, setDraftStatus] = useState<OrderStatus | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [savingStatus, setSavingStatus] = useState<OrderStatus | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<'address' | 'notes' | null>(null);
@@ -32,20 +31,18 @@ export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDet
     [],
   );
 
-  // Derived during render: the select follows the saved status until edited.
-  const status = draftStatus ?? order.data?.status ?? 'NEW';
-
-  async function saveStatus() {
-    if (saving) {
+  // Clicking a status saves it immediately; the active one is already saved.
+  async function changeStatus(next: OrderStatus) {
+    if (savingStatus !== null || next === order.data?.status) {
       return;
     }
-    setSaving(true);
+
+    setSavingStatus(next);
     setMessage(null);
     setActionError(null);
     try {
-      await api.updateOrderStatus(orderId, status);
+      await api.updateOrderStatus(orderId, next);
       setMessage('تم تحديث حالة الطلب.');
-      setDraftStatus(null);
       order.reload();
       onChanged();
     } catch (cause) {
@@ -53,7 +50,7 @@ export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDet
         cause instanceof ApiError ? cause.message : 'تعذر تحديث الحالة. يرجى المحاولة مرة أخرى.',
       );
     } finally {
-      setSaving(false);
+      setSavingStatus(null);
     }
   }
 
@@ -233,31 +230,29 @@ export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDet
           </div>
 
           <div className="order-detail__status">
-            <label className="field__label" htmlFor="order-status">
-              حالة الطلب
-            </label>
-            <div className="order-detail__status-row">
-              <select
-                id="order-status"
-                className="field__input"
-                value={status}
-                onChange={(event) => setDraftStatus(event.target.value as OrderStatus)}
-              >
-                {orderStatuses.map((status) => (
-                  <option key={status} value={status}>
-                    {orderStatusLabels[status]}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={saveStatus}
-                disabled={saving}
-              >
-                {saving ? 'جارٍ الحفظ…' : 'حفظ الحالة'}
-              </button>
+            <span className="field__label">حالة الطلب</span>
+            <div className="order-detail__status-row" role="group" aria-label="حالة الطلب">
+              {orderStatuses.map((item) => {
+                const active = order.data?.status === item;
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    className={'btn ' + (active ? 'btn--primary' : 'btn--outline')}
+                    aria-pressed={active}
+                    disabled={savingStatus !== null}
+                    onClick={() => changeStatus(item)}
+                  >
+                    {savingStatus === item ? 'جارٍ الحفظ…' : orderStatusLabels[item]}
+                  </button>
+                );
+              })}
             </div>
+            {savingStatus !== null && (
+              <p className="visually-hidden" role="status">
+                جارٍ حفظ الحالة…
+              </p>
+            )}
           </div>
 
           {message && (
