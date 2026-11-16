@@ -4,6 +4,7 @@ import type { Product } from '../types/product';
 import type { City, ShippingRate } from '../types/order';
 import { formatPrice } from '../lib/format';
 import { colourSwatch } from '../lib/colourSwatch';
+import { normalizeEgyptianPhone } from '../lib/phone';
 import { PRODUCT_PLACEHOLDER } from '../lib/productImage';
 import PriceTag from './PriceTag';
 import { api, ApiError, resolveImageUrl } from '../lib/api';
@@ -49,8 +50,6 @@ type OrderFormField =
   | 'notes';
 
 type OrderFormErrors = Partial<Record<OrderFormField, string>>;
-
-const PHONE_PATTERN = /^\d{11}$/;
 
 /** Select value for "my city is not in the list": the customer then types it. */
 const OTHER_CITY = '__other__';
@@ -103,11 +102,11 @@ function validate(values: OrderFormValues, product: Product): OrderFormErrors {
   if (values.name.trim().length < 3) {
     errors.name = 'يرجى إدخال الاسم بالكامل.';
   }
-  if (!PHONE_PATTERN.test(values.phone.trim())) {
-    errors.phone = 'رقم الهاتف يجب أن يكون 11 رقمًا بالأرقام الإنجليزية.';
+  if (!normalizeEgyptianPhone(values.phone)) {
+    errors.phone = 'أدخل رقم هاتف مصري صحيح، مثل 01012345678 أو +201012345678.';
   }
-  if (values.phoneAlt.trim() && !PHONE_PATTERN.test(values.phoneAlt.trim())) {
-    errors.phoneAlt = 'رقم الهاتف الإضافي يجب أن يكون 11 رقمًا.';
+  if (values.phoneAlt.trim() && !normalizeEgyptianPhone(values.phoneAlt)) {
+    errors.phoneAlt = 'أدخل رقم هاتف مصري صحيح، مثل 01012345678 أو +201012345678.';
   }
   const pieces = piecesOrdered(values);
   if (pieces < 1) {
@@ -317,8 +316,10 @@ export default function OrderForm({
             ? lines.map((line) => ({ variantId: Number(line.key), quantity: line.quantity }))
             : [{ variantId: null, quantity: values.quantities[NO_VARIANT] ?? 0 }],
         customerName: values.name.trim(),
-        customerPhone: values.phone.trim(),
-        customerPhoneAlt: values.phoneAlt.trim() || null,
+        customerPhone: normalizeEgyptianPhone(values.phone) ?? values.phone.trim(),
+        customerPhoneAlt: values.phoneAlt.trim()
+          ? (normalizeEgyptianPhone(values.phoneAlt) ?? values.phoneAlt.trim())
+          : null,
         governorate: values.governorate,
         city: values.city === OTHER_CITY ? values.cityOther.trim() : values.city,
         deliveryAddress: values.address.trim(),
@@ -460,15 +461,24 @@ export default function OrderForm({
               id={`${formId}-phone`}
               className="field__input"
               type="tel"
-              inputMode="numeric"
+              inputMode="tel"
               autoComplete="tel"
-              maxLength={11}
+              maxLength={20}
               dir="ltr"
-              placeholder="01xxxxxxxxx"
+              placeholder="01012345678"
               value={values.phone}
               aria-invalid={Boolean(errors.phone)}
               onChange={(event) => update('phone', event.target.value)}
+              onBlur={() => {
+                const normalized = normalizeEgyptianPhone(values.phone);
+                if (normalized && normalized !== values.phone) {
+                  update('phone', normalized);
+                }
+              }}
             />
+            {!errors.phone && (
+              <p className="field__hint">يمكنك كتابة 01012345678 أو +201012345678.</p>
+            )}
             {errors.phone && (
               <p className="field__error" role="alert">
                 {errors.phone}
@@ -484,14 +494,20 @@ export default function OrderForm({
               id={`${formId}-phone-alt`}
               className="field__input"
               type="tel"
-              inputMode="numeric"
+              inputMode="tel"
               autoComplete="tel"
-              maxLength={11}
+              maxLength={20}
               dir="ltr"
-              placeholder="01xxxxxxxxx"
+              placeholder="01012345678"
               value={values.phoneAlt}
               aria-invalid={Boolean(errors.phoneAlt)}
               onChange={(event) => update('phoneAlt', event.target.value)}
+              onBlur={() => {
+                const normalized = normalizeEgyptianPhone(values.phoneAlt);
+                if (normalized && normalized !== values.phoneAlt) {
+                  update('phoneAlt', normalized);
+                }
+              }}
             />
             {errors.phoneAlt && (
               <p className="field__error" role="alert">
