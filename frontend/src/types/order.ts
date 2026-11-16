@@ -1,10 +1,10 @@
 export type OrderStatus =
   | 'NEW'
+  | 'CONTACTING'
   | 'CONFIRMED'
-  | 'PREPARING'
-  | 'SHIPPED'
-  | 'DELIVERED'
-  | 'CANCELLED';
+  | 'RECEIVED'
+  | 'REJECTED'
+  | 'NO_SHOW';
 
 /** A governorate the seller delivers to, with its current fee. */
 export interface ShippingRate {

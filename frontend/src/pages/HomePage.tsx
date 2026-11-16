@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { Product } from '../types/product';
 import OrderForm from '../components/OrderForm';
 import ProductOffer from '../components/ProductOffer';
-import VariantsShowcase from '../components/VariantsShowcase';
 import InspectionSection from '../components/InspectionSection';
 import ReviewsSection from '../components/ReviewsSection';
 import { customerReviews, whatsappLink } from '../config';
@@ -122,8 +121,6 @@ export default function HomePage() {
           )}
         </div>
       </section>
-
-      <VariantsShowcase />
 
       <InspectionSection />
 

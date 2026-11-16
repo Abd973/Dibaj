@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
+import BrandLockup from '../components/BrandLockup';
 import AdminLogin from '../components/admin/AdminLogin';
 import AdminDashboard from '../components/admin/AdminDashboard';
 import { store } from '../config';
@@ -38,9 +39,16 @@ export default function AdminPage() {
     <div className="admin">
       <header className="admin-header">
         <div className="container admin-header__inner">
-          <div>
-            <p className="admin-header__eyebrow">لوحة التحكم</p>
-            <h1 className="admin-header__title">{store.nameAr}</h1>
+          {/*
+           * The same lockup as the storefront header. In RTL it is the first
+           * child, so it sits on the right exactly like the shop's logo.
+           */}
+          <div className="admin-header__brand">
+            <BrandLockup />
+            <div className="admin-header__heading">
+              <p className="admin-header__eyebrow">{store.nameAr}</p>
+              <h1 className="admin-header__title">لوحة التحكم</h1>
+            </div>
           </div>
           <div className="admin-header__actions">
             <a className="admin-header__link" href="#/">

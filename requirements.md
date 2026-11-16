@@ -113,7 +113,7 @@ The exact required fields and validation rules can be refined before implementat
 ## 7. Order Processing
 
 - Persist every accepted order and its item in PostgreSQL.
-- Suggested initial statuses: `NEW`, `CONFIRMED`, `PREPARING`, `SHIPPED`, `DELIVERED`, `CANCELLED`.
+- Order statuses: `NEW` (جديد), `CONTACTING` (قيد الاتصال), `CONFIRMED` (مؤكد), `RECEIVED` (تم الاستلام), `REJECTED` (رفض بعد المعاينة), `NO_SHOW` (لم يقابل المندوب).
 - The admin can view orders, inspect their details, and update status.
 - Store a snapshot of each ordered item's product name, selected variant/options, unit price, and quantity. Subsequent product edits or price changes must not alter historical orders.
 - Store the order subtotal, shipping fee, and final total as order-time values.
