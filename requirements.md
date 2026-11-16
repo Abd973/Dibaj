@@ -80,8 +80,8 @@ There is one protected admin account in the initial version. Public admin regist
 The inline order form collects the minimum information needed to contact the customer and deliver the order. Proposed fields:
 
 - Customer full name
-- Phone number in English (validate it in English and must have 11 digits)
-- Another optional phone number with the same validations
+- Phone number, normalized to the 11-digit `01xxxxxxxxx` form. Common Egyptian formats (`+20…`, `0020…`, spaces/dashes, or a missing leading zero) are accepted and normalized before saving.
+- Another optional phone number with the same validation.
 - Egyptian governorate (select)
 - City/center (select, مراكز ومدن)
 - Detailed address (free text)

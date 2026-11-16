@@ -94,7 +94,21 @@ const int = (value: unknown): number | null => {
   return parsed !== null && Number.isInteger(parsed) ? parsed : null
 }
 
-const PHONE = /^[0-9]{11}$/
+/**
+ * Egyptian mobile numbers, normalized to the local 11-digit form `01xxxxxxxxx`.
+ *
+ * Customers type the same number with `+20`, `0020`, spaces/dashes, or without
+ * the leading zero. Normalizing here keeps the stored value consistent and lets
+ * the database's 11-digit constraint stay strict. Returns null for anything
+ * that is not a valid Egyptian mobile number.
+ */
+function normalizeEgyptianPhone(value: string): string | null {
+  let digits = value.replace(/\D/g, '')
+  if (digits.startsWith('00')) digits = digits.slice(2)
+  if (digits.startsWith('20')) digits = digits.slice(2)
+  if (digits.length === 10 && digits.startsWith('1')) digits = `0${digits}`
+  return /^01\d{9}$/.test(digits) ? digits : null
+}
 
 function pathId(value: string | undefined): number {
   const id = int(value)
@@ -319,12 +333,16 @@ async function placeOrder(req: Request): Promise<Result> {
   const customerName = text(payload.customerName)
   assertLength(fields, 'customerName', customerName, 200, 'الاسم')
 
-  const customerPhone = text(payload.customerPhone)
-  if (!PHONE.test(customerPhone)) fields.customerPhone = 'رقم الهاتف يجب أن يكون 11 رقمًا.'
+  const customerPhoneRaw = text(payload.customerPhone)
+  const customerPhone = normalizeEgyptianPhone(customerPhoneRaw)
+  if (!customerPhone) {
+    fields.customerPhone = 'أدخل رقم هاتف مصري صحيح، مثل 01012345678 أو +201012345678.'
+  }
 
   const altPhoneRaw = text(payload.customerPhoneAlt)
-  if (altPhoneRaw && !PHONE.test(altPhoneRaw)) {
-    fields.customerPhoneAlt = 'رقم الهاتف يجب أن يكون 11 رقمًا.'
+  const customerPhoneAlt = altPhoneRaw ? normalizeEgyptianPhone(altPhoneRaw) : null
+  if (altPhoneRaw && !customerPhoneAlt) {
+    fields.customerPhoneAlt = 'أدخل رقم هاتف مصري صحيح، مثل 01012345678 أو +201012345678.'
   }
 
   const governorate = text(payload.governorate)
@@ -351,8 +369,8 @@ async function placeOrder(req: Request): Promise<Result> {
     p_product_id: productId,
     p_items: items,
     p_customer_name: customerName,
-    p_customer_phone: customerPhone,
-    p_customer_phone_alt: altPhoneRaw || null,
+    p_customer_phone: customerPhone ?? customerPhoneRaw,
+    p_customer_phone_alt: customerPhoneAlt,
     p_governorate: governorate,
     p_city: city,
     p_delivery_address: deliveryAddress,
