@@ -465,7 +465,6 @@ export default function OrderForm({
               autoComplete="tel"
               maxLength={20}
               dir="ltr"
-              placeholder="01012345678"
               value={values.phone}
               aria-invalid={Boolean(errors.phone)}
               onChange={(event) => update('phone', event.target.value)}
@@ -495,7 +494,6 @@ export default function OrderForm({
               autoComplete="tel"
               maxLength={20}
               dir="ltr"
-              placeholder="01012345678"
               value={values.phoneAlt}
               aria-invalid={Boolean(errors.phoneAlt)}
               onChange={(event) => update('phoneAlt', event.target.value)}
