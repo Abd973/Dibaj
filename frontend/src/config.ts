@@ -135,18 +135,6 @@ export const marketing = {
     inspection: 'متاح معاينة قبل الاستلام للتأكد من جودة المنتج والقياس…',
     noShippingFeeOnMismatch: 'بدون دفع أي مصاريف شحن في حالة مخالفة الواقع للصور.',
   },
-
-  /**
-   * Colour-range picture shown between the catalogue and the receiving policy.
-   * Files in `frontend/public` are referenced from the site root, so the path
-   * starts with `/`. Its own Arabic labels are part of the artwork, which is why
-   * the alt text repeats the colour names for screen readers.
-   */
-  variants: {
-    title: 'الألوان المتاحة',
-    image: '/variants.jpg',
-    alt: 'تشكيلة ألوان شالات ديباج: جمالي، أوف وايت، أسود، كحلي، ورمادي',
-  },
 } as const;
 
 /** One piece of real customer feedback shown in the «آراء العملاء» section. */

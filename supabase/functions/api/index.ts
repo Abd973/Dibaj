@@ -19,7 +19,7 @@ const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 })
 
-const ORDER_STATUSES = ['NEW', 'CONFIRMED', 'PREPARING', 'SHIPPED', 'DELIVERED', 'CANCELLED']
+const ORDER_STATUSES = ['NEW', 'CONTACTING', 'CONFIRMED', 'RECEIVED', 'REJECTED', 'NO_SHOW']
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const BUCKET = 'product-images'

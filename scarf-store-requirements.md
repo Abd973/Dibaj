@@ -216,14 +216,14 @@ Every order must have:
 
 ### Order statuses
 
-The initial statuses are:
+The order statuses are:
 
 - `NEW` — Order received.
+- `CONTACTING` — Seller is contacting the customer to confirm.
 - `CONFIRMED` — Seller confirmed the order.
-- `PREPARING` — Order is being prepared.
-- `SHIPPED` — Order handed to the shipping company.
-- `DELIVERED` — Order delivered.
-- `CANCELLED` — Order cancelled.
+- `RECEIVED` — Customer received the order.
+- `REJECTED` — Customer rejected the order after inspection.
+- `NO_SHOW` — Courier could not meet the customer.
 
 The seller must be able to update the status from the dashboard.
 

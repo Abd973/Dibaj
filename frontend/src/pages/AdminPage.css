@@ -17,6 +17,32 @@
   justify-content: space-between;
 }
 
+.admin-header__brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/*
+ * The mark is dark ink on transparency, so on this maroon header it is forced
+ * to solid white — the same treatment as the storefront footer. The shared
+ * tagline colour is dark body text, which would otherwise disappear here.
+ */
+.admin-header .brand-lockup__mark {
+  filter: brightness(0) invert(1);
+  opacity: 0.92;
+}
+
+.admin-header .brand-lockup__tagline {
+  color: #e3cfc9;
+}
+
+.admin-header__heading {
+  display: grid;
+  gap: 2px;
+}
+
 .admin-header__eyebrow {
   font-size: 13px;
   color: #e3cfc9;
@@ -241,25 +267,29 @@
   color: #8a6100;
 }
 
-.status--CONFIRMED,
-.status--PREPARING {
+.status--CONTACTING {
+  background: #e6f4f1;
+  color: #0f6b5c;
+}
+
+.status--CONFIRMED {
   background: #e6eefb;
   color: #23508f;
 }
 
-.status--SHIPPED {
-  background: #ece5fb;
-  color: #4b2d8f;
-}
-
-.status--DELIVERED {
+.status--RECEIVED {
   background: #e8f5ee;
   color: var(--color-success);
 }
 
-.status--CANCELLED {
+.status--REJECTED {
   background: #fbe9e7;
   color: var(--color-danger);
+}
+
+.status--NO_SHOW {
+  background: #f0eef2;
+  color: #5f5866;
 }
 
 .status--off {
