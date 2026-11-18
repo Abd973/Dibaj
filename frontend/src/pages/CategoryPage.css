@@ -1,0 +1,54 @@
+/* A category page: the product catalogue, kept as the old storefront page. */
+
+/* One product per row: each card opens a full order form underneath it. */
+.category-catalog__offers {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 880px;
+  margin-inline: auto;
+}
+
+.category-catalog__state {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  max-width: 880px;
+  margin-inline: auto;
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
+.category-catalog__state--error {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+/* Loading, empty and error blocks inside an opened order area. */
+.product-state {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  padding: var(--space-5);
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.product-state--error {
+  color: var(--color-danger);
+}
+
+.product-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (min-width: 720px) {
+  .category-catalog__offers {
+    gap: var(--space-5);
+  }
+}

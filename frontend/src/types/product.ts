@@ -8,6 +8,9 @@ export interface ProductVariant {
   name: string;
 }
 
+/** The storefront section a product is sold in. */
+export type ProductCategory = 'men' | 'women';
+
 export interface Product {
   id: number;
   name: string;
@@ -16,6 +19,7 @@ export interface Product {
   price: number;
   /** Optional "before" price, shown crossed out after «بدل»; never charged. */
   compareAtPrice: number | null;
+  category: ProductCategory;
   images: ProductImage[];
   variants: ProductVariant[];
   isActive: boolean;

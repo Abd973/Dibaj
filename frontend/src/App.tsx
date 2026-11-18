@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
+import CategoryPage from './pages/CategoryPage';
 import AdminPage from './pages/AdminPage';
 import { useRoute } from './lib/router';
 import './App.css';
@@ -22,7 +23,11 @@ export default function App() {
     <div className="app-shell">
       <Header />
       <main className="app-main">
-        <HomePage />
+        {route.name === 'category' ? (
+          <CategoryPage key={route.category} category={route.category} />
+        ) : (
+          <HomePage />
+        )}
       </main>
       <Footer />
     </div>

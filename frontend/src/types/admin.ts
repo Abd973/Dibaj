@@ -1,3 +1,5 @@
+import type { ProductCategory } from '../types/product';
+
 export interface AdminProductVariant {
   id: number;
   name: string;
@@ -19,6 +21,7 @@ export interface AdminProduct {
   price: number;
   /** Optional crossed-out "before" price; null means no offer. */
   compareAtPrice: number | null;
+  category: ProductCategory;
   isActive: boolean;
   variants: AdminProductVariant[];
   images: AdminProductImage[];
@@ -30,6 +33,7 @@ export interface ProductWritePayload {
   price: number;
   /** null clears the offer; otherwise must be greater than `price`. */
   compareAtPrice: number | null;
+  category: ProductCategory;
   isActive: boolean;
 }
 

@@ -72,6 +72,10 @@
 }
 
 @media (min-width: 720px) {
+  .offer {
+    scroll-margin-top: 88px;
+  }
+
   .offer__inner {
     grid-template-columns: 230px minmax(0, 1fr);
     gap: var(--space-5);
@@ -84,5 +88,6 @@
 
   .offer__form {
     padding: var(--space-5);
+    scroll-margin-top: 88px;
   }
 }

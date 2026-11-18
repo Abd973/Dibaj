@@ -7,6 +7,7 @@ import type {
   AdminProductVariant,
   ProductWritePayload,
 } from '../../types/admin';
+import type { ProductCategory } from '../../types/product';
 
 interface ProductEditorProps {
   /** `null` creates a new product. */
@@ -24,6 +25,7 @@ export default function ProductEditor({
 }: ProductEditorProps) {
   const [name, setName] = useState(product?.name ?? '');
   const [description, setDescription] = useState(product?.description ?? '');
+  const [category, setCategory] = useState<ProductCategory | ''>(product?.category ?? '');
   const [price, setPrice] = useState(product ? String(product.price) : '');
   const [compareAtPrice, setCompareAtPrice] = useState(
     product ? String(product.compareAtPrice ?? '') : '',
@@ -44,6 +46,10 @@ export default function ProductEditor({
     const priceValue = Number(price);
     if (!name.trim()) {
       setFieldErrors({ name: 'اسم المنتج مطلوب.' });
+      return;
+    }
+    if (!category) {
+      setFieldErrors({ category: 'اختر القسم الذي يظهر فيه المنتج.' });
       return;
     }
     if (!Number.isFinite(priceValue) || priceValue < 0) {
@@ -69,6 +75,7 @@ export default function ProductEditor({
       description: description.trim(),
       price: priceValue,
       compareAtPrice: compareAtValue,
+      category,
       isActive,
     };
 
@@ -120,6 +127,29 @@ export default function ProductEditor({
           {fieldErrors.name && (
             <p className="field__error" role="alert">
               {fieldErrors.name}
+            </p>
+          )}
+        </div>
+
+        <div className="field">
+          <label className="field__label" htmlFor={`${formId}-category`}>
+            القسم
+          </label>
+          <select
+            id={`${formId}-category`}
+            className="field__input"
+            value={category}
+            aria-invalid={Boolean(fieldErrors.category)}
+            onChange={(event) => setCategory(event.target.value as ProductCategory | '')}
+          >
+            <option value="">اختر القسم</option>
+            <option value="women">حريمي</option>
+            <option value="men">رجالي</option>
+          </select>
+          <p className="admin-muted">يظهر المنتج في صفحة القسم المختار فقط.</p>
+          {fieldErrors.category && (
+            <p className="field__error" role="alert">
+              {fieldErrors.category}
             </p>
           )}
         </div>

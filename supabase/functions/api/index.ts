@@ -94,6 +94,11 @@ const int = (value: unknown): number | null => {
   return parsed !== null && Number.isInteger(parsed) ? parsed : null
 }
 
+/** The two storefront catalogue pages. Every product belongs to exactly one. */
+type ProductCategory = 'men' | 'women'
+const isProductCategory = (value: string): value is ProductCategory =>
+  value === 'men' || value === 'women'
+
 /**
  * Egyptian mobile numbers, normalized to the local 11-digit form `01xxxxxxxxx`.
  *
@@ -143,6 +148,7 @@ function publicProduct(product: Row, variants: Row[], images: Row[]) {
     description: product.description ?? '',
     price: Number(product.price),
     compareAtPrice: product.compare_at_price === null ? null : Number(product.compare_at_price),
+    category: product.category,
     isActive: product.is_active,
     variants: variants
       .filter((variant) => variant.product_id === product.id && variant.is_active)
@@ -164,6 +170,7 @@ function adminProduct(product: Row, variants: Row[], images: Row[]) {
     description: product.description ?? '',
     price: Number(product.price),
     compareAtPrice: product.compare_at_price === null ? null : Number(product.compare_at_price),
+    category: product.category,
     isActive: product.is_active,
     variants: variants
       .filter((variant) => variant.product_id === product.id)
@@ -221,12 +228,16 @@ async function requireAdmin(req: Request) {
 // Public storefront
 // ---------------------------------------------------------------------------
 
-async function listProducts(activeOnly: boolean): Promise<Row[]> {
+async function listProducts(
+  activeOnly: boolean,
+  category: ProductCategory | null = null,
+): Promise<Row[]> {
   let query = db
     .from('products')
-    .select('id,name,description,price,compare_at_price,is_active')
+    .select('id,name,description,price,compare_at_price,category,is_active')
     .order('id', { ascending: true })
   if (activeOnly) query = query.eq('is_active', true)
+  if (category) query = query.eq('category', category)
 
   const { data, error } = await query
   return requireRows('products', data, error)
@@ -243,15 +254,15 @@ async function catalogueParts() {
   }
 }
 
-async function storefrontProducts() {
-  const [products, parts] = await Promise.all([listProducts(true), catalogueParts()])
+async function storefrontProducts(category: ProductCategory | null = null) {
+  const [products, parts] = await Promise.all([listProducts(true, category), catalogueParts()])
   return products.map((product) => publicProduct(product, parts.variants, parts.images))
 }
 
 async function storefrontProduct(id: number) {
   const { data: product, error } = await db
     .from('products')
-    .select('id,name,description,price,compare_at_price,is_active')
+    .select('id,name,description,price,compare_at_price,category,is_active')
     .eq('id', id)
     .eq('is_active', true)
     .maybeSingle()
@@ -542,6 +553,7 @@ function productPayload(body: Row) {
   const name = text(body.name)
   const description = text(body.description)
   const price = num(body.price)
+  const category = text(body.category)
 
   // Optional: the crossed-out «بدل» price. Absent, null or '' all mean "no offer".
   const hasCompareAt = body.compareAtPrice !== null && body.compareAtPrice !== undefined && body.compareAtPrice !== ''
@@ -549,6 +561,9 @@ function productPayload(body: Row) {
 
   assertLength(fields, 'name', name, 200, 'اسم المنتج')
   if (price === null || price < 0) fields.price = 'السعر غير صالح.'
+  if (!isProductCategory(category)) {
+    fields.category = 'يرجى اختيار القسم.'
+  }
   if (hasCompareAt && (compareAtPrice === null || compareAtPrice < 0)) {
     fields.compareAtPrice = 'السعر قبل الخصم غير صالح.'
   } else if (compareAtPrice !== null && price !== null && compareAtPrice <= price) {
@@ -565,6 +580,7 @@ function productPayload(body: Row) {
     description: description || null,
     price,
     compare_at_price: compareAtPrice,
+    category: category as ProductCategory,
     is_active: bool(body.isActive, true),
   }
 }
@@ -572,7 +588,7 @@ function productPayload(body: Row) {
 async function productWithRelations(id: number) {
   const { data: product, error } = await db
     .from('products')
-    .select('id,name,description,price,compare_at_price,is_active')
+    .select('id,name,description,price,compare_at_price,category,is_active')
     .eq('id', id)
     .maybeSingle()
 
@@ -897,7 +913,17 @@ async function route(req: Request, url: URL, path: string): Promise<Result> {
   }
 
   if (parts[0] === 'products') {
-    if (!parts[1] && method === 'GET') return { body: await storefrontProducts() }
+    if (!parts[1] && method === 'GET') {
+      const requested = query('category')
+      let category: ProductCategory | null = null
+      if (requested) {
+        if (!isProductCategory(requested)) {
+          throw new HttpError(400, 'القسم غير صالح.')
+        }
+        category = requested
+      }
+      return { body: await storefrontProducts(category) }
+    }
     if (parts[1] && method === 'GET') return { body: await storefrontProduct(pathId(parts[1])) }
   }
 

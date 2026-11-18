@@ -34,10 +34,14 @@ create table storage.buckets (
 \i supabase/migrations/20261103090000_init_schema.sql
 \i supabase/migrations/20261107090000_multi_color_orders.sql
 \i supabase/migrations/20261108090000_product_compare_at_price.sql
+\i supabase/migrations/20261118090000_product_category.sql
 
 -- ---------------------------------------------------------------- fixtures
-insert into public.products (id, name, price, is_active)
-values (1, 'شال', 500.00, true), (2, 'شال غير متاح', 300.00, false), (3, 'شال بلا ألوان', 250.00, true);
+insert into public.products (id, name, price, category, is_active)
+values
+    (1, 'شال', 500.00, 'women', true),
+    (2, 'شال غير متاح', 300.00, 'women', false),
+    (3, 'شال بلا ألوان', 250.00, 'men', true);
 
 insert into public.product_variants (id, product_id, name, is_active)
 values (1, 1, 'أحمر', true), (2, 1, 'بيج', true), (3, 1, 'أزرق قديم', false), (4, 3, 'غير مستخدم', false);

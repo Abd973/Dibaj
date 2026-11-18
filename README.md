@@ -51,7 +51,7 @@ Point the frontend at the local stack — use the URL and **anon key** printed b
 cd frontend
 cp .env.example .env.local
 npm install
-npm run dev                 # http://localhost:5173  (admin at #/admin)
+npm run dev                 # http://localhost:5173  (admin at /admin)
 ```
 
 ## Tests
@@ -99,13 +99,45 @@ select id from auth.users where email = 'seller@example.com';
 Turn off public sign-ups in Authentication → Providers, and never add a
 registration form: the allow-list is what makes a dashboard account.
 
-**Frontend on Vercel.** Import the repository, set root directory `frontend`,
-build command `npm ci && npm run build`, output directory `dist`, and add the
-build environment variables `VITE_SUPABASE_URL` and
+**Frontend on Vercel (current setup).** Vercel serves the storefront; Cloudflare
+is used only for DNS on `dibaj.trade`. Import the repository, set root directory
+`frontend`, build command `npm ci && npm run build`, output directory `dist`, and
+add the build environment variables `VITE_SUPABASE_URL` and
 `VITE_SUPABASE_PUBLISHABLE_KEY`. Vite inlines them at build time, so changing
-either requires a redeploy. Routing is hash-based (`#/admin`), so no rewrites are
-needed; the catalogue lives on `/` and older `#/products/<id>` links fall through
-to it.
+either requires a redeploy. Routing uses real paths (`/`, `/women`, `/men`,
+`/admin`); `frontend/vercel.json` rewrites those paths to `index.html` so a
+direct visit or refresh works.
+
+**Frontend on Cloudflare (optional alternative).** `frontend/wrangler.jsonc`
+uploads only `dist/` and sets `not_found_handling` to
+`single-page-application`, which plays the same role as the Vercel rewrites.
+It is kept as an alternative only; the live frontend is on Vercel. Build and
+deploy with:
+
+```bash
+cd frontend
+npm run build
+npx wrangler deploy
+```
+
+### Deploying a release that changes the API contract
+
+The category release adds `products.category` and makes it required for admin
+writes. Keep the gap between the API and frontend deploys short:
+
+1. Back up first: `npx supabase db dump -f backup-$(date +%F).sql`.
+2. Apply the schema (`npx supabase db push`). This is additive and safe for the
+   old frontend; existing products are backfilled to «حريمي».
+3. Deploy the frontend to Vercel.
+4. Deploy the function (`npx supabase functions deploy api`) last.
+
+Between steps 3 and 4 the new frontend talks to the old function: category pages
+show every product, and category changes in the dashboard are ignored. The old
+function is never paired with the new required validation, so admin writes do not
+fail. Once step 4 finishes, filtering is live.
+
+Do not deploy the function before the frontend: the old dashboard does not send a
+category, so saving products would be rejected until the new frontend is live.
 
 ## Costs and limits
 
@@ -127,7 +159,8 @@ Supabase Free covers 500 MB of database, 1 GB of file storage, 5 GB of egress an
 - Set shipping fees for the governorates you deliver to (they are seeded at 0).
 - Add the seller account and its `admins` row.
 - Add products, variants and photos, then place a test order and check it in the
-  dashboard.
+  dashboard. Each product must be assigned to «حريمي» or «رجالي»; the migration
+  puts all existing products in «حريمي», so review that list after deploying.
 - Add real customer feedback to `customerReviews` in `frontend/src/config.ts` and
   put the photos in `frontend/public/reviews/`. The «آراء العملاء» section stays
   hidden until that list has at least one entry, so the page is unchanged until

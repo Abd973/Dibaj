@@ -1,3 +1,5 @@
+import type { ProductCategory } from './types/product';
+
 export const store = {
   nameAr: 'ديباج',
   nameEn: 'Dibaj',
@@ -10,7 +12,11 @@ export const store = {
    * `whatsappPhone` should be country code + number with no "+", e.g. 201234567890.
    */
   whatsappPhone: '201012662400',
-  messengerUrl: 'https://m.me/61565206629320',  } as const;
+  /** Same line as WhatsApp, formatted for display. */
+  phoneDisplay: '010 1266 2400',
+  messengerUrl: 'https://m.me/61565206629320',
+  facebookUrl: 'https://www.facebook.com/share/1CVNpzGWZD/',
+} as const;
 
 /** One piece of real customer feedback shown in the «آراء العملاء» section. */
 export interface CustomerReview {
@@ -28,6 +34,11 @@ export function whatsappLink(message = 'مرحبًا') {
   return `${base}?text=${encodeURIComponent(message)}`;
 }
 
+/** The direct phone line is the same number as WhatsApp. */
+export function phoneLink() {
+  return store.whatsappPhone ? `tel:+${store.whatsappPhone}` : 'tel:';
+}
+
 /**
  * Marketing copy for the storefront.
  *
@@ -40,6 +51,47 @@ export function whatsappLink(message = 'مرحبًا') {
  * delivery, and inspection before payment.
  */
 export const marketing = {
+  /** The two storefront sections: home-page entries and their own pages. */
+  categories: {
+    women: {
+      label: 'حريمي',
+      title: 'شالات حريمي',
+      description:
+        'تشكيلة من الشالات الناعمة بألوان هادئة وتشطيبات أنيقة، تناسب يومك وخروجاتك.',
+      image: '/colored.jpg',
+      imageAlt: 'شال ديباج بني بتشطيب أنيق',
+    },
+    men: {
+      label: 'رجالي',
+      title: 'شالات رجالي',
+      description: 'شالات رجالية بخامات متينة وألوان رصينة، تجمع بين الدفء والأناقة.',
+      image: '/scarfes-image.png',
+      imageAlt: 'مجموعة شالات ديباج بألوان متناسقة',
+    },
+  } satisfies Record<ProductCategory, {
+    label: string;
+    title: string;
+    description: string;
+    image: string;
+    imageAlt: string;
+  }>,
+
+  /** «نبذة عن ديباج» — the seller's story, shown on the home page. */
+  about: {
+    title: 'نبذة عن ديباج',
+    paragraphs: [
+      'في ديباج، نحرص على تقديم شالات تجمع بين الجودة والأناقة والمتانة.',
+      'نتميز باختيار المنتجات الباكستانية المعروفة بجودة خاماتها، وتناسق ألوانها، وأناقة تصميماتها. كما تتميز منتجاتنا بتركيبة من الصوف الممزوج بالقطن، لنقدم لعملائنا منتجات تجمع بين الملمس المريح والجودة التي تدوم.',
+      'على مدار أكثر من 10 سنوات في السوق المصري، بنينا ثقة عملائنا من خلال الاهتمام بجودة منتجاتنا والحرص على تقديم الأفضل دائمًا.',
+      'واليوم، نفخر بثقة أكثر من 7,000 عميل من مختلف محافظات مصر.',
+    ],
+    stats: [
+      { value: '+10', label: 'سنوات في السوق المصري' },
+      { value: '+7,000', label: 'عميل يثق في ديباج' },
+      { value: 'صوف + قطن', label: 'ملمس مريح وجودة تدوم' },
+    ],
+  },
+
   product: {
     /** The button that opens a product's order form in the catalogue. */
     primaryCta: 'اطلب الآن',
@@ -125,15 +177,27 @@ export const marketing = {
   },
 
   /**
-   * «سياسة الاستلام والمعاينة» shown right after the catalogue.
+   * «سياسة الاستلام والشحن» shown after the products and on the home page.
    *
    * Marketing copy lives in code for now, so changing it needs a deploy. Every
    * promise here must stay true: the customer reads it as a guarantee.
    */
   receivingPolicy: {
-    title: 'سياسة الاستلام والمعاينة',
-    inspection: 'متاح معاينة قبل الاستلام للتأكد من جودة المنتج والقياس…',
-    noShippingFeeOnMismatch: 'بدون دفع أي مصاريف شحن في حالة مخالفة الواقع للصور.',
+    title: 'سياسة الاستلام والشحن',
+    intro:
+      'في ديباج، راحتك وثقتك في منتجاتنا من أولوياتنا، ولذلك نوفر لك تجربة شراء سهلة ومطمئنة.',
+    steps: [
+      {
+        title: 'المعاينة قبل الاستلام',
+        text: 'يمكنك معاينة المنتج قبل الاستلام للتأكد من الجودة والخامة والمقاس.',
+        note: 'في حالة وجود اختلاف بين المنتج المستلم والصور المعروضة، لا تتحمل أي مصاريف شحن.',
+      },
+      {
+        title: 'الشحن والتوصيل',
+        text: 'يتم شحن جميع الطلبات من خلال شركة J&T Express.',
+        note: 'مدة التوصيل المتوقعة من يوم إلى 4 أيام كحد أقصى، حسب المحافظة ومنطقة التسليم.',
+      },
+    ],
   },
 } as const;
 

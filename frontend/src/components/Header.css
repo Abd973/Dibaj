@@ -24,7 +24,7 @@
 
 .site-header__nav {
   display: flex;
-  align-items: right;
+  align-items: center;
   gap: var(--space-2);
 }
 
@@ -49,8 +49,16 @@
   color: #34b27b;
 }
 
+.site-header__icon--phone {
+  color: var(--color-primary);
+}
+
 .site-header__icon--messenger {
   color: #3d8dff;
+}
+
+.site-header__icon--facebook {
+  color: #1877f2;
 }
 
 .site-header__icon:hover {
@@ -63,9 +71,25 @@
   transform: none;
 }
 
+@media (max-width: 400px) {
+  /* Four contact buttons need a little more room next to the brand. */
+  .site-header__nav {
+    gap: var(--space-1);
+  }
+
+  .site-header__icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .site-header__icon svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+
 @media (min-width: 720px) {
   .site-header__inner {
     min-height: 76px;
   }
 }
-

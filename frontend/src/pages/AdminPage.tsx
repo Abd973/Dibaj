@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useRoute } from '../lib/router';
+import Link from '../components/Link';
 import AdminLogin from '../components/admin/AdminLogin';
 import AdminDashboard from '../components/admin/AdminDashboard';
 import './AdminPage.css';
@@ -40,10 +41,10 @@ export default function AdminPage() {
     <div className="admin">
       <header className="admin-header">
         <div className="container admin-header__inner">
-          <a className="admin-header__store" href="#/">
+          <Link className="admin-header__store" to="/">
             <StoreIcon />
             عرض المتجر
-          </a>
+          </Link>
         </div>
       </header>
 

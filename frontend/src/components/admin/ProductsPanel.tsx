@@ -4,6 +4,12 @@ import { useApiData } from '../../lib/useApiData';
 import { formatPrice } from '../../lib/format';
 import ProductEditor from './ProductEditor';
 import type { AdminProduct } from '../../types/admin';
+import type { ProductCategory } from '../../types/product';
+
+const CATEGORY_LABELS: Record<ProductCategory, string> = {
+  women: 'حريمي',
+  men: 'رجالي',
+};
 
 export default function ProductsPanel() {
   const products = useApiData(api.listAllProducts);
@@ -134,8 +140,8 @@ export default function ProductsPanel() {
                   {!product.isActive && <span className="status status--off">غير منشور</span>}
                 </p>
                 <p className="admin-muted">
-                  {formatPrice(product.price)} · {product.variants.length} لون ·{' '}
-                  {product.images.length} صورة
+                  {CATEGORY_LABELS[product.category]} · {formatPrice(product.price)} ·{' '}
+                  {product.variants.length} لون · {product.images.length} صورة
                 </p>
               </div>
 
