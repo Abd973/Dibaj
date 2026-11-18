@@ -3,12 +3,14 @@ import Link from '../Link';
 import type { AdminSection } from '../../lib/router';
 import OrdersPanel from './OrdersPanel';
 import ProductsPanel from './ProductsPanel';
+import ReviewsPanel from './ReviewsPanel';
 import ShippingPanel from './ShippingPanel';
 import SettingsPanel from './SettingsPanel';
 
 const sections: { id: AdminSection; label: string }[] = [
   { id: 'orders', label: 'الطلبات' },
   { id: 'products', label: 'المنتجات' },
+  { id: 'reviews', label: 'آراء العملاء' },
   { id: 'shipping', label: 'الشحن' },
   { id: 'settings', label: 'الإعدادات' },
 ];
@@ -35,6 +37,7 @@ export default function AdminDashboard({ section }: AdminDashboardProps) {
 
         {section === 'orders' && <OrdersPanel />}
         {section === 'products' && <ProductsPanel />}
+        {section === 'reviews' && <ReviewsPanel />}
         {section === 'shipping' && <ShippingPanel />}
         {section === 'settings' && <SettingsPanel />}
       </div>

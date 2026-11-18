@@ -1,27 +1,31 @@
 import type { CustomerReview } from '../config';
-
-import './ReviewsSection.css';
+import ReviewCards from './ReviewCards';
 
 export interface ReviewSectionProps {
   reviews: readonly CustomerReview[];
 }
 
 /**
- * «آراء العملاء» — real customer feedback at the end of the storefront.
+ * «آراء العملاء» — the review strip on the category pages.
  *
  * Renders nothing while `reviews` is empty. The seller may not have feedback to
  * show yet, and an empty box (or an invented testimonial) would be worse than no
  * section at all — see `customerReviews` in config.ts.
  *
- * A review can be a quote, a photo/screenshot, or both, because feedback often
- * arrives as a WhatsApp screenshot rather than as text to retype.
- *
- * On phones the cards sit in a swipeable row (see ReviewsSection.css); the
- * screenshots are shown in place and are not links, so a tap never opens a new
- * tab.
+ * The home experience has its own dedicated `/reviews` page, backed by records
+ * the seller manages in the dashboard. This component intentionally keeps using
+ * the category-page list so changing one does not change the other.
  */
 export default function ReviewsSection({ reviews }: ReviewSectionProps) {
-  if (reviews.length === 0) {
+  const items = reviews
+    .filter((review) => Boolean(review.image))
+    .map((review, index) => ({
+      key: `review-${index}`,
+      image: review.image as string,
+      alt: review.imageAlt ?? '',
+    }));
+
+  if (items.length === 0) {
     return null;
   }
 
@@ -32,24 +36,7 @@ export default function ReviewsSection({ reviews }: ReviewSectionProps) {
           آراء عملائنا
         </h2>
 
-        <ul className="reviews__list">
-          {reviews.map((review, index) => (
-            <li key={`${index}`}>
-              <figure className="review-card">
-                {review.image && (
-                  <img
-                    className="review-card__image"
-                    src={review.image}
-                    alt={review.imageAlt ?? ''}
-                    loading="lazy"
-                  />
-                )}
-
-                {/* <figcaption className="review-card__name">العميل</figcaption> */}
-              </figure>
-            </li>
-          ))}
-        </ul>
+        <ReviewCards items={items} />
       </div>
     </section>
   );

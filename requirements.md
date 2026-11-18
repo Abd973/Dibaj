@@ -2,7 +2,7 @@
 
 ## 1. Project Overview
 
-Build a custom-coded Arabic, mobile-first storefront for a small business selling scarves (شالات) in Egypt. Customers arrive through links such as a Facebook ad's **Order Now** link and land on a brand home page that introduces ديباج and offers two shopping sections, «حريمي» and «رجالي». Choosing a section opens its catalogue, where the customer selects one product with the colours and quantities they want, enters their delivery details, and submits one order. The seller manages products, shipping rates, and orders through a private admin dashboard. There is no shopping cart: each category page lists its products and the inline order form.
+Build a custom-coded Arabic, mobile-first storefront for a small business selling scarves (شالات) in Egypt. Customers arrive through links such as a Facebook ad's **Order Now** link and land on a brand home page that introduces ديباج and offers two shopping sections, «حريمي» and «رجالي». Choosing a section opens its catalogue, where the customer selects one product with the colours and quantities they want, enters their delivery details, and submits one order. The seller manages products, shipping rates, orders, and home-page customer reviews through a private admin dashboard. There is no shopping cart: each category page lists its products and the inline order form.
 
 This is a custom application, not a ready-made store-builder implementation.
 
@@ -53,13 +53,13 @@ There is one protected admin account in the initial version. Public admin regist
 ## 4. Storefront and Product Catalog
 
 - The site must be responsive and designed mobile-first because customers may arrive from social-media ads.
-- The home page at `/` introduces the brand: the two shopping sections «حريمي» and «رجالي» as image entries, «نبذة عن ديباج», «سياسة الاستلام والشحن», and «آراء العملاء». About, policy and reviews are sections on this page, not separate routes. There is no marketing hero above the two entries.
-- The home page's category entries show only the section name and its image; the header and footer do not link to the categories, which keeps the home page as the single place to choose one.
-- `/women` and `/men` are separate catalogue pages. Each lists only the active products assigned to that section, shown with photos, name, price, description, available colours and an «اطلب الآن» button. Each category page repeats the policy and customer feedback below its products.
+- The home page at `/` is a brand menu: a large logo followed by six stacked entries — «نبذة عن ديباج» (expands in place), «رجالي», «حريمي», «سياسة الاستلام والمعاينة» (expands in place), «الشحن» (expands in place), and «آراء العملاء» (opens `/reviews`). There is no marketing hero and no category image tile.
+- The home page's category entries are text buttons; the header and footer do not link to the categories, which keeps the home page as the single place to choose one.
+- `/women` and `/men` are separate catalogue pages. Each lists only the active products assigned to that section, shown with photos, name, price, description, available colours and an «اطلب الآن» button. Each category page repeats the policy and customer feedback below its products, unchanged by the home-page menu.
 - Every product belongs to exactly one category, «حريمي» or «رجالي», stored on the product and chosen by the seller in the dashboard.
 - Pressing «اطلب الآن» opens that product's order form directly underneath its card, so the customer fills in their details and orders without leaving the category page. An order still names exactly one product, but it may contain several of that product's colours, each with its own quantity, so a customer buying two colours pays one shipping fee.
 - Only one order form is open at a time; the same button closes it.
-- Routing uses real paths (`/women`, `/men`, `/admin`). Static hosts must rewrite those paths to `index.html`; this is configured for both Cloudflare (`frontend/wrangler.jsonc`) and Vercel (`frontend/vercel.json`). Older hash links (`#/admin`, `#/products/<id>`) still resolve, with old product links falling through to the home page.
+- Routing uses real paths (`/women`, `/men`, `/reviews`, `/admin`). Static hosts must rewrite those paths to `index.html`; this is configured for both Cloudflare (`frontend/wrangler.jsonc`) and Vercel (`frontend/vercel.json`). Older hash links (`#/admin`, `#/products/<id>`) still resolve, with old product links falling through to the home page.
 - Products may have options such as model, color, or size when relevant.
 - A product can have multiple images if needed.
 - Product information should include at least a name, description, price, category, and active/inactive availability; images and variants are supported where relevant.
@@ -67,7 +67,8 @@ There is one protected admin account in the initial version. Public admin regist
 - Only active/available products should be purchasable.
 - Product content must be manageable through the admin dashboard; routine changes should not require editing source code.
 - Known gap: the storefront's marketing copy (about, policy, detail cards, FAQ answers) currently lives in the frontend config file and needs a deploy to change. Per-product description, price, photos, colours and category are admin-managed. Moving the marketing copy into the dashboard is a follow-up, not a blocker.
-- Each storefront page ends with a «آراء العملاء» section showing seller-provided customer feedback, as a quote, a photo/screenshot, or both. It is hidden entirely while the list is empty, and only real customer feedback may be added — an invented testimonial is a false claim.
+- The category pages end with a «آراء العملاء» section showing the fixed seller-provided customer feedback (photos/screenshots). It is hidden entirely while the list is empty, and only real customer feedback may be added — an invented testimonial is a false claim.
+- The home page links to a separate `/reviews` page that holds all home-page reviews. These are screenshots uploaded and deleted by the seller in the dashboard; until the first managed screenshot exists, the page falls back to the category-page screenshots so it is not blank. The two review areas are intentionally independent.
 
 ## 5. Order and Pricing
 
@@ -139,6 +140,7 @@ The private dashboard should allow the seller to:
 - View orders and order details.
 - Change order status.
 - Create, edit, activate/deactivate, and manage products and variants, including assigning each product to «حريمي» or «رجالي».
+- Upload and delete the screenshots shown on the home page's `/reviews` page.
 - Manage governorate shipping rates and destination availability.
 
 City management is intentionally not part of the dashboard: the seeded `cities` list is used as-is and maintained through database migrations.
@@ -166,6 +168,7 @@ The final schema should be designed before implementing persistence. Suggested e
 - `shipping_rates` (governorate, fee, enabled/available state)
 - `cities` (governorate reference, city/center name, display order, visible state) — independent of `shipping_rates`
 - `store_settings` (seller-managed settings such as the free-shipping minimum quantity)
+- `reviews` (home-page review screenshots, stored in a public bucket; upload/delete only)
 - `orders`
 - `order_items`
 

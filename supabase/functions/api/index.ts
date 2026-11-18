@@ -23,6 +23,7 @@ const ORDER_STATUSES = ['NEW', 'CONTACTING', 'CONFIRMED', 'RECEIVED', 'REJECTED'
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const BUCKET = 'product-images'
+const REVIEW_BUCKET = 'review-images'
 
 // ---------------------------------------------------------------------------
 // HTTP plumbing
@@ -135,11 +136,13 @@ function assertLength(fields: Record<string, string>, key: string, value: string
 
 type Row = Record<string, unknown>
 
-const imageUrl = (storagePath: string): string =>
-  `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${storagePath
+const storageUrl = (bucket: string, storagePath: string): string =>
+  `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${storagePath
     .split('/')
     .map(encodeURIComponent)
     .join('/')}`
+
+const imageUrl = (storagePath: string): string => storageUrl(BUCKET, storagePath)
 
 function publicProduct(product: Row, variants: Row[], images: Row[]) {
   return {
@@ -198,6 +201,13 @@ const shippingRate = (rate: Row) => ({
   governorate: rate.governorate,
   fee: Number(rate.fee),
   isEnabled: rate.is_enabled,
+})
+
+/** One home-page review screenshot. */
+const publicReview = (review: Row) => ({
+  id: review.id,
+  url: storageUrl(REVIEW_BUCKET, String(review.storage_path)),
+  altText: review.alt_text ?? '',
 })
 
 // ---------------------------------------------------------------------------
@@ -783,6 +793,74 @@ async function deleteImage(productId: number, imageId: number): Promise<Result> 
 }
 
 // ---------------------------------------------------------------------------
+// Home-page reviews
+// ---------------------------------------------------------------------------
+
+async function listReviews(): Promise<Row[]> {
+  const { data, error } = await db
+    .from('reviews')
+    .select('id,storage_path,alt_text')
+    .order('created_at')
+    .order('id')
+
+  return requireRows('reviews', data, error).map(publicReview)
+}
+
+async function addReview(req: Request) {
+  const form = await req.formData().catch(() => null)
+  if (!form) throw new HttpError(400, 'طلب غير صالح.')
+
+  const file = form.get('file')
+  if (!(file instanceof File) || file.size === 0) {
+    throw new HttpError(400, 'يرجى اختيار صورة.')
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new HttpError(400, 'حجم الصورة يجب ألا يتجاوز 5 ميجابايت.')
+  }
+  if (!IMAGE_TYPES.includes(file.type)) {
+    throw new HttpError(400, 'صيغة الصورة غير مدعومة. استخدم JPEG أو PNG أو WebP أو GIF.')
+  }
+
+  const path = `reviews/${crypto.randomUUID()}-${safeFileName(file.name)}`
+  const { error: uploadError } = await db.storage
+    .from(REVIEW_BUCKET)
+    .upload(path, file, { contentType: file.type, upsert: false })
+  if (uploadError) internal('review image upload', uploadError)
+
+  const altText = (text(form.get('altText')) || 'صورة من رسالة العميلة').slice(0, 255)
+  const { error: insertError } = await db.from('reviews').insert({
+    storage_path: path,
+    alt_text: altText,
+  })
+
+  if (insertError) {
+    // Do not leave an orphaned object behind if the row could not be written.
+    await db.storage.from(REVIEW_BUCKET).remove([path])
+    internal('review row', insertError)
+  }
+
+  return { status: 201 }
+}
+
+async function deleteReview(id: number): Promise<Result> {
+  const { data: review, error } = await db
+    .from('reviews')
+    .select('id,storage_path')
+    .eq('id', id)
+    .maybeSingle()
+
+  if (error) internal('review lookup', error)
+  if (!review) return { status: 204 }
+
+  await db.storage.from(REVIEW_BUCKET).remove([String(review.storage_path)])
+
+  const { error: deleteError } = await db.from('reviews').delete().eq('id', id)
+  if (deleteError) internal('review delete', deleteError)
+
+  return { status: 204 }
+}
+
+// ---------------------------------------------------------------------------
 // Admin: shipping and settings
 // ---------------------------------------------------------------------------
 
@@ -898,6 +976,12 @@ async function route(req: Request, url: URL, path: string): Promise<Result> {
       }
     }
 
+    if (section === 'reviews') {
+      if (!parts[2] && method === 'GET') return { body: await listReviews() }
+      if (!parts[2] && method === 'POST') return addReview(req)
+      if (parts[2] && !parts[3] && method === 'DELETE') return deleteReview(pathId(parts[2]))
+    }
+
     if (section === 'shipping-rates') {
       if (!parts[2] && method === 'GET') return { body: await listShippingRates(true) }
       if (parts[2] && method === 'PUT') {
@@ -929,6 +1013,10 @@ async function route(req: Request, url: URL, path: string): Promise<Result> {
 
   if (parts[0] === 'shipping-rates' && method === 'GET') {
     return { body: await listShippingRates(false) }
+  }
+
+  if (parts[0] === 'reviews' && method === 'GET') {
+    return { body: await listReviews() }
   }
 
   if (parts[0] === 'cities' && method === 'GET') {

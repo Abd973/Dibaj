@@ -13,14 +13,15 @@ import type { ProductCategory } from '../types/product';
  * understood so a bookmarked dashboard keeps working, but new links always use
  * real paths.
  */
-export type AdminSection = 'orders' | 'products' | 'shipping' | 'settings';
+export type AdminSection = 'orders' | 'products' | 'reviews' | 'shipping' | 'settings';
 
 export type Route =
   | { name: 'home' }
   | { name: 'category'; category: ProductCategory }
+  | { name: 'reviews' }
   | { name: 'admin'; section: AdminSection | null };
 
-const ADMIN_SECTIONS: AdminSection[] = ['orders', 'products', 'shipping', 'settings'];
+const ADMIN_SECTIONS: AdminSection[] = ['orders', 'products', 'reviews', 'shipping', 'settings'];
 
 /** Turns a clean path (`/women`, `admin/orders`, …) into a route. */
 function parsePath(value: string): Route {
@@ -28,6 +29,10 @@ function parsePath(value: string): Route {
 
   if (path === 'men' || path === 'women') {
     return { name: 'category', category: path };
+  }
+
+  if (path === 'reviews') {
+    return { name: 'reviews' };
   }
 
   if (path === 'admin') {
@@ -57,6 +62,7 @@ function legacyHashPath(hash: string): string | null {
   const path = hash.replace(/^#/, '').replace(/^\/+/, '').replace(/\/+$/, '');
   if (!path) return null;
   if (path === 'men' || path === 'women') return path;
+  if (path === 'reviews') return path;
   if (path === 'admin' || path.startsWith('admin/')) return path;
   if (path === 'products' || path.startsWith('products/')) return path;
   return null;
