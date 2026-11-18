@@ -1,86 +1,209 @@
+import { useState } from 'react';
+import BrandLockup from '../components/BrandLockup';
 import Link from '../components/Link';
-import InspectionSection from '../components/InspectionSection';
-import ReviewsSection from '../components/ReviewsSection';
-import { customerReviews, marketing } from '../config';
-import type { ProductCategory } from '../types/product';
+import { marketing } from '../config';
 import './HomePage.css';
 
-/** حريمي is the main collection, so it comes first. */
-const CATEGORY_ORDER: ProductCategory[] = ['women', 'men'];
+type OpenSection = 'about' | 'inspection' | 'shipping';
 
 /**
- * The home page: the two shop entries, the seller's story, the
- * receiving/shipping policy, and real customer feedback. Product browsing
- * happens on the category pages, so there is no catalogue or hero here.
+ * The home page as a brand menu: a large logo followed by the six destinations
+ * the seller wants. «نبذة عن ديباج», the inspection policy and shipping expand
+ * in place; the two categories and the reviews page are real links.
+ *
+ * Product browsing stays on `/women` and `/men`; those pages keep their own
+ * policy and review strip, so nothing here changes them.
  */
 export default function HomePage() {
+  const [open, setOpen] = useState<Record<OpenSection, boolean>>({
+    about: false,
+    inspection: false,
+    shipping: false,
+  });
+
+  function toggle(section: OpenSection) {
+    setOpen((current) => ({ ...current, [section]: !current[section] }));
+  }
+
+  const policy = marketing.receivingPolicy;
+  const inspection = policy.steps[0];
+  const shipping = policy.steps[1];
+
   return (
-    <>
-      <section className="section home-categories" aria-labelledby="home-title">
-        {/* The page needs one top-level heading, even without a visible hero. */}
+    <section className="section home-hub" aria-labelledby="home-title">
+      <div className="container home-hub__inner">
         <h1 id="home-title" className="visually-hidden">
           ديباج | شالات باكستانية
         </h1>
 
-        <div className="container">
-          <div className="home-categories__grid">
-            {CATEGORY_ORDER.map((categoryKey) => {
-              const category = marketing.categories[categoryKey];
-
-              return (
-                <Link
-                  key={categoryKey}
-                  to={`/${categoryKey}`}
-                  className={`category-card category-card--${categoryKey}`}
-                >
-                  <img
-                    className="category-card__image"
-                    src={category.image}
-                    alt={category.imageAlt}
-                  />
-                  <span className="category-card__label">{category.label}</span>
-                </Link>
-              );
-            })}
-          </div>
+        {/* Decorative: the menu and the page heading already name the store. */}
+        <div className="home-hub__logo" aria-hidden="true">
+          <BrandLockup />
         </div>
-      </section>
 
-      <section
-        className="section section--soft home-about"
-        id="about"
-        aria-labelledby="home-about-title"
-      >
-        <div className="container home-about__inner">
-          <div className="home-about__copy">
-            <span className="eyebrow">من نحن</span>
-            <h2 id="home-about-title">{marketing.about.title}</h2>
+        <ul className="home-hub__menu">
+          <li className={`home-hub__item${open.about ? ' home-hub__item--open' : ''}`}>
+            <button
+              type="button"
+              id="home-about-toggle"
+              className="home-hub__row"
+              aria-expanded={open.about}
+              aria-controls="home-about-panel"
+              onClick={() => toggle('about')}
+            >
+              <span>نبذة عن ديباج</span>
+              <Chevron open={open.about} />
+            </button>
 
-            {marketing.about.paragraphs.map((paragraph, index) => (
-              <p
-                key={paragraph}
-                className={index === 0 ? 'home-about__lead' : 'home-about__text'}
-              >
-                {paragraph}
+            <div
+              id="home-about-panel"
+              className="home-hub__panel"
+              role="region"
+              aria-labelledby="home-about-toggle"
+              hidden={!open.about}
+            >
+              <div className="home-about__copy">
+                {marketing.about.paragraphs.map((paragraph, index) => (
+                  <p
+                    key={paragraph}
+                    className={index === 0 ? 'home-about__lead' : 'home-about__text'}
+                  >
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+
+              <ul className="home-about__stats">
+                {marketing.about.stats.map((stat) => (
+                  <li key={stat.label} className="home-about__stat">
+                    <strong>{stat.value}</strong>
+                    <span>{stat.label}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
+
+          <li className="home-hub__item">
+            <Link className="home-hub__row" to="/men">
+              <span>رجالي</span>
+              <GoIcon />
+            </Link>
+          </li>
+
+          <li className="home-hub__item">
+            <Link className="home-hub__row" to="/women">
+              <span>حريمي</span>
+              <GoIcon />
+            </Link>
+          </li>
+
+          <li className={`home-hub__item${open.inspection ? ' home-hub__item--open' : ''}`}>
+            <button
+              type="button"
+              id="home-inspection-toggle"
+              className="home-hub__row"
+              aria-expanded={open.inspection}
+              aria-controls="home-inspection-panel"
+              onClick={() => toggle('inspection')}
+            >
+              <span>سياسة الاستلام والمعاينة</span>
+              <Chevron open={open.inspection} />
+            </button>
+
+            <div
+              id="home-inspection-panel"
+              className="home-hub__panel"
+              role="region"
+              aria-labelledby="home-inspection-toggle"
+              hidden={!open.inspection}
+            >
+              <p className="home-hub__lead">{policy.intro}</p>
+              <h2 className="home-hub__panel-title">{inspection.title}</h2>
+              <p className="home-hub__text">{inspection.text}</p>
+              <p className="home-hub__note">
+                <span aria-hidden="true">✓</span>
+                {inspection.note}
               </p>
-            ))}
-          </div>
+            </div>
+          </li>
 
-          <ul className="home-about__stats">
-            {marketing.about.stats.map((stat) => (
-              <li key={stat.label} className="home-about__stat">
-                <strong>{stat.value}</strong>
-                <span>{stat.label}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+          <li className={`home-hub__item${open.shipping ? ' home-hub__item--open' : ''}`}>
+            <button
+              type="button"
+              id="home-shipping-toggle"
+              className="home-hub__row"
+              aria-expanded={open.shipping}
+              aria-controls="home-shipping-panel"
+              onClick={() => toggle('shipping')}
+            >
+              <span>الشحن</span>
+              <Chevron open={open.shipping} />
+            </button>
 
-      <InspectionSection />
+            <div
+              id="home-shipping-panel"
+              className="home-hub__panel"
+              role="region"
+              aria-labelledby="home-shipping-toggle"
+              hidden={!open.shipping}
+            >
+              <h2 className="home-hub__panel-title">{shipping.title}</h2>
+              <p className="home-hub__text">{shipping.text}</p>
+              <p className="home-hub__text">{marketing.product.faq[1].answer}</p>
+              <p className="home-hub__note">
+                <span aria-hidden="true">✓</span>
+                {shipping.note}
+              </p>
+            </div>
+          </li>
 
-      {/* Renders nothing until the seller adds real feedback in config.ts. */}
-      <ReviewsSection reviews={customerReviews} />
-    </>
+          <li className="home-hub__item">
+            <Link className="home-hub__row" to="/reviews">
+              <span>آراء العملاء</span>
+              <GoIcon />
+            </Link>
+          </li>
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg
+      className={`home-hub__chevron${open ? ' home-hub__chevron--open' : ''}`}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+/** The page is RTL, so “open” points left. */
+function GoIcon() {
+  return (
+    <svg
+      className="home-hub__go"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M19 12H5" />
+      <path d="m11 6-6 6 6 6" />
+    </svg>
   );
 }

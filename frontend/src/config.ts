@@ -92,6 +92,12 @@ export const marketing = {
     ],
   },
 
+  /** The dedicated page reached from the home menu. */
+  reviewsPage: {
+    title: 'آراء العملاء',
+    intro: 'صور حقيقية من رسائل عملائنا، بدون تعديل.',
+  },
+
   product: {
     /** The button that opens a product's order form in the catalogue. */
     primaryCta: 'اطلب الآن',

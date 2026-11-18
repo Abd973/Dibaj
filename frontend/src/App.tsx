@@ -3,6 +3,7 @@ import Header from './components/Header';
 import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
 import CategoryPage from './pages/CategoryPage';
+import ReviewsPage from './pages/ReviewsPage';
 import AdminPage from './pages/AdminPage';
 import { useRoute } from './lib/router';
 import './App.css';
@@ -25,6 +26,8 @@ export default function App() {
       <main className="app-main">
         {route.name === 'category' ? (
           <CategoryPage key={route.category} category={route.category} />
+        ) : route.name === 'reviews' ? (
+          <ReviewsPage />
         ) : (
           <HomePage />
         )}

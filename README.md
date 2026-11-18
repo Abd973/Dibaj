@@ -105,8 +105,8 @@ is used only for DNS on `dibaj.trade`. Import the repository, set root directory
 add the build environment variables `VITE_SUPABASE_URL` and
 `VITE_SUPABASE_PUBLISHABLE_KEY`. Vite inlines them at build time, so changing
 either requires a redeploy. Routing uses real paths (`/`, `/women`, `/men`,
-`/admin`); `frontend/vercel.json` rewrites those paths to `index.html` so a
-direct visit or refresh works.
+`/reviews`, `/admin`); `frontend/vercel.json` rewrites those paths to `index.html`
+so a direct visit or refresh works.
 
 **Frontend on Cloudflare (optional alternative).** `frontend/wrangler.jsonc`
 uploads only `dist/` and sets `not_found_handling` to
@@ -122,8 +122,9 @@ npx wrangler deploy
 
 ### Deploying a release that changes the API contract
 
-The category release adds `products.category` and makes it required for admin
-writes. Keep the gap between the API and frontend deploys short:
+The category and reviews release adds `products.category` (required for admin
+writes) and the `reviews` table plus `review-images` bucket. Keep the gap between
+the API and frontend deploys short:
 
 1. Back up first: `npx supabase db dump -f backup-$(date +%F).sql`.
 2. Apply the schema (`npx supabase db push`). This is additive and safe for the
@@ -162,8 +163,11 @@ Supabase Free covers 500 MB of database, 1 GB of file storage, 5 GB of egress an
   dashboard. Each product must be assigned to «حريمي» or «رجالي»; the migration
   puts all existing products in «حريمي», so review that list after deploying.
 - Add real customer feedback to `customerReviews` in `frontend/src/config.ts` and
-  put the photos in `frontend/public/reviews/`. The «آراء العملاء» section stays
-  hidden until that list has at least one entry, so the page is unchanged until
-  real feedback exists. Never add an invented review.
+  put the photos in `frontend/public/reviews/`. This is the strip shown inside
+  «حريمي» and «رجالي»; it stays hidden until that list has at least one entry.
+  Never add an invented review.
+- Upload the screenshots for the home page's `/reviews` page from the dashboard
+  («آراء العملاء»). Until one is uploaded, that page falls back to the
+  `customerReviews` screenshots above.
 - Confirm `ALLOWED_ORIGINS` lists every origin the site is served from
   (`https://dibaj.trade`, `https://www.dibaj.trade`, the Vercel URL).

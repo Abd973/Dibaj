@@ -13,6 +13,7 @@ import type {
   ProductWritePayload,
   VariantWritePayload,
 } from '../types/admin';
+import type { Review } from '../types/review';
 import { supabase } from './supabase';
 
 /**
@@ -129,6 +130,8 @@ export const api = {
     request<City[]>(`/cities?governorate=${encodeURIComponent(governorate)}`),
   getFreeShippingThreshold: () =>
     request<{ minItems: number }>('/store-settings/free-shipping-threshold'),
+  /** Customer screenshots managed from the dashboard; may be empty. */
+  getReviews: () => request<Review[]>('/reviews'),
   placeOrder: (payload: PlaceOrderPayload) =>
     request<OrderConfirmation>('/orders', { method: 'POST', ...jsonBody(payload) }),
 
@@ -216,6 +219,15 @@ export const api = {
       { method: 'DELETE' },
       { auth: true },
     ),
+
+  // --- Admin home-page reviews ---
+  uploadReview: (file: File) => {
+    const body = new FormData();
+    body.append('file', file);
+    return request<void>('/admin/reviews', { method: 'POST', body }, { auth: true });
+  },
+  deleteReview: (id: number) =>
+    request<void>(`/admin/reviews/${id}`, { method: 'DELETE' }, { auth: true }),
 
   // --- Admin shipping and settings ---
   listShippingRates: () => request<ShippingRate[]>('/admin/shipping-rates', {}, { auth: true }),
