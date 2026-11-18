@@ -1,4 +1,5 @@
 import BrandLockup from '../BrandLockup';
+import Link from '../Link';
 import type { AdminSection } from '../../lib/router';
 import OrdersPanel from './OrdersPanel';
 import ProductsPanel from './ProductsPanel';
@@ -20,17 +21,17 @@ interface AdminDashboardProps {
 /**
  * The admin home: a large store logo with the four section links in a 2×2 grid
  * underneath. Reading order in RTL puts «الطلبات» on the top right. Each button
- * is a hash link (`#/admin/orders`, …), so the browser Back button and page
+ * is a real path (`/admin/orders`, …), so the browser Back button and page
  * refresh keep the seller in the right section.
  */
 export default function AdminDashboard({ section }: AdminDashboardProps) {
   if (section) {
     return (
       <div className="admin-section-page">
-        <a className="admin-back" href="#/admin">
+        <Link className="admin-back" to="/admin">
           <span aria-hidden="true">→</span>
           القائمة
-        </a>
+        </Link>
 
         {section === 'orders' && <OrdersPanel />}
         {section === 'products' && <ProductsPanel />}
@@ -52,13 +53,13 @@ export default function AdminDashboard({ section }: AdminDashboardProps) {
 
         <nav className="admin-hub__actions" aria-label="أقسام لوحة التحكم">
           {sections.map((item) => (
-            <a
+            <Link
               key={item.id}
               className={`admin-hub__btn admin-hub__btn--${item.id}`}
-              href={`#/admin/${item.id}`}
+              to={`/admin/${item.id}`}
             >
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
       </div>

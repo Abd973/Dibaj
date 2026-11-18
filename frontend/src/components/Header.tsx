@@ -1,15 +1,16 @@
-import { store, whatsappLink } from '../config';
+import { phoneLink, store, whatsappLink } from '../config';
 import BrandLockup from './BrandLockup';
-import { MessengerIcon, WhatsAppIcon } from './ContactIcons';
+import Link from './Link';
+import { FacebookIcon, MessengerIcon, PhoneIcon, WhatsAppIcon } from './ContactIcons';
 import './Header.css';
 
 export default function Header() {
   return (
     <header className="site-header">
       <div className="container site-header__inner">
-        <a href="#/" className="site-header__brand" aria-label={store.nameAr}>
+        <Link to="/" className="site-header__brand" aria-label={store.nameAr}>
           <BrandLockup />
-        </a>
+        </Link>
 
         <nav className="site-header__nav" aria-label="تواصل معنا">
           <a
@@ -23,6 +24,14 @@ export default function Header() {
             <WhatsAppIcon />
           </a>
           <a
+            className="site-header__icon site-header__icon--phone"
+            href={phoneLink()}
+            aria-label={`اتصال هاتفي على ${store.phoneDisplay}`}
+            title={`اتصل بنا: ${store.phoneDisplay}`}
+          >
+            <PhoneIcon />
+          </a>
+          <a
             className="site-header__icon site-header__icon--messenger"
             href={store.messengerUrl}
             target="_blank"
@@ -31,6 +40,16 @@ export default function Header() {
             title="ماسنجر"
           >
             <MessengerIcon />
+          </a>
+          <a
+            className="site-header__icon site-header__icon--facebook"
+            href={store.facebookUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="صفحة ديباج على فيسبوك"
+            title="فيسبوك"
+          >
+            <FacebookIcon />
           </a>
         </nav>
       </div>

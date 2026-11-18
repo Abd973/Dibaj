@@ -63,6 +63,42 @@
   color: #80bfff;
 }
 
+.site-footer__icon--facebook {
+  color: #8fb9ff;
+}
+
+/* The phone line shows its number, so it reads as a pill rather than a circle. */
+.site-footer__contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding-inline: var(--space-3) var(--space-4);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f0cd94;
+  font-size: 14px;
+  font-weight: 600;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+
+.site-footer__contact-link svg {
+  width: 19px;
+  height: 19px;
+}
+
+.site-footer__contact-link:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: currentColor;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-soft);
+}
+
+.site-footer__contact-link:active {
+  transform: none;
+}
+
 .site-footer__icon:hover {
   background: rgba(255, 255, 255, 0.18);
   border-color: currentColor;

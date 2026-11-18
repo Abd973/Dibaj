@@ -1,6 +1,6 @@
-import { store, whatsappLink } from '../config';
+import { phoneLink, store, whatsappLink } from '../config';
 import BrandLockup from './BrandLockup';
-import { MessengerIcon, WhatsAppIcon } from './ContactIcons';
+import { FacebookIcon, MessengerIcon, PhoneIcon, WhatsAppIcon } from './ContactIcons';
 import './Footer.css';
 
 
@@ -27,6 +27,15 @@ export default function Footer() {
               <WhatsAppIcon />
             </a>
             <a
+              className="site-footer__contact-link"
+              href={phoneLink()}
+              aria-label={`اتصال هاتفي على ${store.phoneDisplay}`}
+              title={`اتصل بنا: ${store.phoneDisplay}`}
+            >
+              <PhoneIcon />
+              <bdi dir="ltr">{store.phoneDisplay}</bdi>
+            </a>
+            <a
               className="site-footer__icon site-footer__icon--messenger"
               href={store.messengerUrl}
               target="_blank"
@@ -35,6 +44,16 @@ export default function Footer() {
               title="ماسنجر"
             >
               <MessengerIcon />
+            </a>
+            <a
+              className="site-footer__icon site-footer__icon--facebook"
+              href={store.facebookUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="صفحة ديباج على فيسبوك"
+              title="فيسبوك"
+            >
+              <FacebookIcon />
             </a>
           </div>
         </div>

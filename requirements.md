@@ -2,7 +2,7 @@
 
 ## 1. Project Overview
 
-Build a custom-coded Arabic, mobile-first landing page for a small business selling scarves (شالات) in Egypt. Customers arrive through links such as a Facebook ad's **Order Now** link, browse the listed products, select one product with the colours and quantities they want, enter their delivery details, and submit one order. The seller manages products, shipping rates, and orders through a private admin dashboard. There is no shopping cart in the first version: the storefront is one landing page where products and the order form live together.
+Build a custom-coded Arabic, mobile-first storefront for a small business selling scarves (شالات) in Egypt. Customers arrive through links such as a Facebook ad's **Order Now** link and land on a brand home page that introduces ديباج and offers two shopping sections, «حريمي» and «رجالي». Choosing a section opens its catalogue, where the customer selects one product with the colours and quantities they want, enters their delivery details, and submits one order. The seller manages products, shipping rates, and orders through a private admin dashboard. There is no shopping cart: each category page lists its products and the inline order form.
 
 This is a custom application, not a ready-made store-builder implementation.
 
@@ -13,7 +13,7 @@ This is a custom application, not a ready-made store-builder implementation.
 - **Database:** Supabase Postgres (PostgreSQL 17).
 - **Authentication:** Supabase Auth, used only by the seller's admin account.
 - **Product photos:** Supabase Storage.
-- **Frontend hosting:** Vercel — root directory `frontend`, build `npm ci && npm run build`, output `dist`, with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` supplied as build environment variables.
+- **Frontend hosting:** Cloudflare Workers static assets (`frontend/wrangler.jsonc`) is the current setup; Vercel remains supported. Build `npm run build`, output `dist`, with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` supplied as build environment variables. Both hosts need an SPA fallback for the real-path routes.
 - **Backend, database, auth and storage hosting:** one Supabase project, with functions, migrations and configuration versioned in `supabase/` and applied with the Supabase CLI.
 - **Repository layout:** Keep frontend and backend in separate directories in one repository.
 
@@ -33,7 +33,7 @@ Plan terms and current pricing still need checking before launch: the Supabase F
 ## 3. User Types
 
 ### Customer
-- Browse the storefront and product details.
+- Browse the home page and the «حريمي» / «رجالي» category catalogues.
 - Choose product options/variants where available.
 - Choose one or more colours of a product and a quantity for each.
 - Fill in their delivery/contact details in the order form.
@@ -53,18 +53,21 @@ There is one protected admin account in the initial version. Public admin regist
 ## 4. Storefront and Product Catalog
 
 - The site must be responsive and designed mobile-first because customers may arrive from social-media ads.
-- Provide a single mobile-first page that lists the active products; each product is shown with its photos, name, price, description, available colours and an «اطلب الآن» button.
-- Pressing «اطلب الآن» opens that product's order form directly underneath its card, so the customer fills in their details and orders without leaving the page. An order still names exactly one product, but it may contain several of that product's colours, each with its own quantity, so a customer buying two colours pays one shipping fee.
+- The home page at `/` introduces the brand: the two shopping sections «حريمي» and «رجالي» as image entries, «نبذة عن ديباج», «سياسة الاستلام والشحن», and «آراء العملاء». About, policy and reviews are sections on this page, not separate routes. There is no marketing hero above the two entries.
+- The home page's category entries show only the section name and its image; the header and footer do not link to the categories, which keeps the home page as the single place to choose one.
+- `/women` and `/men` are separate catalogue pages. Each lists only the active products assigned to that section, shown with photos, name, price, description, available colours and an «اطلب الآن» button. Each category page repeats the policy and customer feedback below its products.
+- Every product belongs to exactly one category, «حريمي» or «رجالي», stored on the product and chosen by the seller in the dashboard.
+- Pressing «اطلب الآن» opens that product's order form directly underneath its card, so the customer fills in their details and orders without leaving the category page. An order still names exactly one product, but it may contain several of that product's colours, each with its own quantity, so a customer buying two colours pays one shipping fee.
 - Only one order form is open at a time; the same button closes it.
-- Routing is hash-based (`#/admin`) so any static host works without rewrite rules. Links to the old per-product pages (`#/products/<id>`) resolve to the catalogue instead of a dead route.
+- Routing uses real paths (`/women`, `/men`, `/admin`). Static hosts must rewrite those paths to `index.html`; this is configured for both Cloudflare (`frontend/wrangler.jsonc`) and Vercel (`frontend/vercel.json`). Older hash links (`#/admin`, `#/products/<id>`) still resolve, with old product links falling through to the home page.
 - Products may have options such as model, color, or size when relevant.
 - A product can have multiple images if needed.
-- Product information should include at least a name, description, price, and active/inactive availability; images and variants are supported where relevant.
+- Product information should include at least a name, description, price, category, and active/inactive availability; images and variants are supported where relevant.
 - A product may also have an optional "before discount" price that the seller enters in the dashboard. When it is set and higher than the normal price, the storefront shows it crossed out after «بدل» next to the charged price, e.g. «750 بدل 850». Only the normal price is ever charged or snapshotted on an order, and the seller can leave the second price empty to show a single price.
 - Only active/available products should be purchasable.
 - Product content must be manageable through the admin dashboard; routine changes should not require editing source code.
-- Known gap: the storefront's marketing copy (detail cards, FAQ answers) currently lives in the frontend config file and needs a deploy to change. Per-product description, price, photos and colours are admin-managed. Moving the marketing copy into the dashboard is a follow-up, not a blocker.
-- The page ends with a «آراء العملاء» section showing seller-provided customer feedback, as a quote, a photo/screenshot, or both. It is hidden entirely while the list is empty, and only real customer feedback may be added — an invented testimonial is a false claim.
+- Known gap: the storefront's marketing copy (about, policy, detail cards, FAQ answers) currently lives in the frontend config file and needs a deploy to change. Per-product description, price, photos, colours and category are admin-managed. Moving the marketing copy into the dashboard is a follow-up, not a blocker.
+- Each storefront page ends with a «آراء العملاء» section showing seller-provided customer feedback, as a quote, a photo/screenshot, or both. It is hidden entirely while the list is empty, and only real customer feedback may be added — an invented testimonial is a false claim.
 
 ## 5. Order and Pricing
 
@@ -135,7 +138,7 @@ The private dashboard should allow the seller to:
 - Sign in securely.
 - View orders and order details.
 - Change order status.
-- Create, edit, activate/deactivate, and manage products and variants.
+- Create, edit, activate/deactivate, and manage products and variants, including assigning each product to «حريمي» or «رجالي».
 - Manage governorate shipping rates and destination availability.
 
 City management is intentionally not part of the dashboard: the seeded `cities` list is used as-is and maintained through database migrations.
@@ -157,7 +160,7 @@ Decided: Supabase Auth issues the admin session as a JWT held by the Supabase cl
 The final schema should be designed before implementing persistence. Suggested entities/tables:
 
 - `admin_users`
-- `products`
+- `products` (including its storefront `category`: `men` or `women`)
 - `product_variants` (only if product options need separate prices, SKUs, or availability)
 - `product_images` (if multiple images per product are supported)
 - `shipping_rates` (governorate, fee, enabled/available state)
@@ -179,7 +182,7 @@ Use database constraints and transactions where appropriate, especially when cre
 Exact paths and DTOs may change during design, but the API should cover these capabilities.
 
 ### Public endpoints
-- List active products.
+- List active products, optionally filtered by category (`GET /api/products?category=men|women`).
 - Get active product details and options/variants.
 - List available delivery governorates and their current shipping fees as needed by the order form.
 - List the enabled cities of one governorate for the order form (`GET /api/cities?governorate=...`).
@@ -203,11 +206,11 @@ All admin endpoints must enforce authorization on the backend. The frontend hidi
 
 ## 13. Deployment and Operations
 
-- Frontend is built for production and deployed as static assets on Vercel.
+- Frontend is built for production and deployed as static assets on Cloudflare Workers (current) or Vercel.
 - Supabase hosts the database, the `api` Edge Function, Auth and Storage; the browser talks to the function and to Supabase's public API over HTTPS.
 - Configure the Supabase URL and publishable key through environment-specific configuration; the function URL is derived from them, so no separate API base URL is hard-coded.
 - Configure CORS narrowly for the deployed frontend origin, and never ship the service-role key to the browser.
-- Configure production environment variables and secrets outside the repository (Supabase function secrets, Vercel build variables).
+- Configure production environment variables and secrets outside the repository (Supabase function secrets, frontend-host build variables).
 - Use versioned Supabase CLI migrations rather than editing the production schema by hand.
 - Set up backups and verify that they can be restored before real orders are accepted.
 - Log useful operational events without logging passwords, secrets, or unnecessary customer data.
@@ -217,7 +220,7 @@ All admin endpoints must enforce authorization on the backend. The frontend hidi
 
 The MVP is ready for real customers only when:
 
-1. Customers can browse active products on mobile and desktop.
+1. Customers can browse the home page and its two category pages on mobile and desktop, and each page lists only that category's active products.
 2. Customers can select a product, one or more of its colours, and a quantity for each, and submit a single order.
 3. The backend validates the order and recalculates product prices and shipping fees from the database.
 4. The order submission rejects inactive products, invalid quantities, and unavailable delivery destinations.
@@ -257,7 +260,7 @@ Confirm these before the relevant feature is implemented:
 - ~~ORM and migration choices~~ — decided: SQL migrations run with the Supabase CLI; no ORM. Business logic lives in Edge Functions, simple public reads may use PostgREST.
 - Supabase plan (Free vs Pro): Free pauses after a week idle, Pro is $25/month.
 - Final hosting plan and budget.
-- ~~Custom domain~~ — decided: `dibaj.trade` (plus `www.dibaj.trade`) is served by Vercel. Any origin the storefront is served from must also be listed in the Edge Function's `ALLOWED_ORIGINS` secret; otherwise the page loads but every API call is blocked by CORS.
+- ~~Custom domain~~ — decided: `dibaj.trade` (plus `www.dibaj.trade`) is served by the frontend host (currently Cloudflare). Any origin the storefront is served from must also be listed in the Edge Function's `ALLOWED_ORIGINS` secret; otherwise the page loads but every API call is blocked by CORS.
 - Whether a privacy policy/terms page is needed before launch.
 
 ## 17. Instructions for AI Coding Agents

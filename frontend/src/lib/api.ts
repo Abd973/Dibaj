@@ -1,4 +1,4 @@
-import type { Product } from '../types/product';
+import type { Product, ProductCategory } from '../types/product';
 import type {
   City,
   OrderConfirmation,
@@ -120,7 +120,8 @@ export function resolveImageUrl(url: string): string {
 
 export const api = {
   // --- Storefront ---
-  getProducts: () => request<Product[]>('/products'),
+  getProducts: (category: ProductCategory) =>
+    request<Product[]>(`/products?category=${encodeURIComponent(category)}`),
   getProduct: (id: number) => request<Product>(`/products/${id}`),
   getShippingRates: () => request<ShippingRate[]>('/shipping-rates'),
   /** Cities of one governorate; fetched only after the customer picks it. */

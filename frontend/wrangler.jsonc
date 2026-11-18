@@ -9,5 +9,9 @@
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist",
+    // The storefront uses real paths (`/women`, `/men`, `/admin`). Without this
+    // fallback, opening one of them directly would ask Cloudflare for a file
+    // that does not exist and return 404 instead of the React app.
+    "not_found_handling": "single-page-application",
   },
 }
