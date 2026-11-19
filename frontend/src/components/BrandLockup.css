@@ -44,19 +44,9 @@
   color: var(--brand-tagline-color, var(--color-text));
 }
 
-/* Footer variant: larger mark, same bronze wordmark, light subtitle because the
-   footer is dark maroon and dark charcoal would disappear on it. */
-.brand-lockup--footer .brand-lockup__mark {
-  height: 44px;
-}
-
-.brand-lockup--footer .brand-lockup__name {
-  font-size: 26px;
-}
-
-.brand-lockup--footer .brand-lockup__tagline {
-  font-size: 8.5px;
-  color: #e3cfc9;
+/* Header variant: the calligraphy mark alone, sized to hold the sticky header. */
+.brand-lockup--header .brand-lockup__mark {
+  height: 40px;
 }
 
 @media (min-width: 720px) {
@@ -73,6 +63,10 @@
     letter-spacing: 0.26em;
     padding-inline-start: 0.26em;
   }
+
+  .brand-lockup--header .brand-lockup__mark {
+    height: 46px;
+  }
 }
 
 /* Very narrow phones: tighten the descriptor so it cannot reach the contact icons. */
@@ -85,5 +79,9 @@
     font-size: 6px;
     letter-spacing: 0.16em;
     padding-inline-start: 0.16em;
+  }
+
+  .brand-lockup--header .brand-lockup__mark {
+    height: 36px;
   }
 }

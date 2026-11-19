@@ -5,40 +5,38 @@
   padding-top: var(--space-6);
 }
 
+/* No brand lockup here: the contact block is the only footer content above the
+   copyright line. The page is RTL, so `flex-end` places it at the visual left. */
 .site-footer__inner {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-  justify-content: space-between;
-  align-items: flex-start;
+  justify-content: flex-end;
   color: #f3e9e4;
 }
 
-.site-footer__brand {
-  display: flex;
-  align-items: center;
+.site-footer__contact {
+  display: grid;
+  justify-items: center;
   gap: var(--space-3);
 }
 
-/* The mark is dark ink on transparency; force it to solid white so it reads
-   against the dark footer. The shared lockup supplies the sizes and typography. */
-.site-footer__brand .brand-lockup__mark {
-  filter: brightness(0) invert(1);
-  opacity: 0.92;
-}
-
 .site-footer__heading {
+  margin: 0;
+  color: #f3e9e4;
+  font-family: var(--font-heading);
+  font-size: 16px;
   font-weight: 600;
-  margin-bottom: var(--space-3);
+  line-height: 1.4;
+  text-align: center;
 }
 
 .site-footer__actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-3);
 }
 
-/* Same round icon buttons as the header, tuned for the dark footer. */
+/* Same round, icon-only buttons as the header, tuned for the dark footer. */
 .site-footer__icon {
   display: grid;
   place-items: center;
@@ -59,44 +57,16 @@
   color: #5ee09a;
 }
 
+.site-footer__icon--phone {
+  color: #f0cd94;
+}
+
 .site-footer__icon--messenger {
   color: #80bfff;
 }
 
 .site-footer__icon--facebook {
   color: #8fb9ff;
-}
-
-/* The phone line shows its number, so it reads as a pill rather than a circle. */
-.site-footer__contact-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 40px;
-  padding-inline: var(--space-3) var(--space-4);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #f0cd94;
-  font-size: 14px;
-  font-weight: 600;
-  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
-}
-
-.site-footer__contact-link svg {
-  width: 19px;
-  height: 19px;
-}
-
-.site-footer__contact-link:hover {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: currentColor;
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-soft);
-}
-
-.site-footer__contact-link:active {
-  transform: none;
 }
 
 .site-footer__icon:hover {
@@ -121,4 +91,3 @@
   font-size: 14px;
   color: #d8c4bc;
 }
-
