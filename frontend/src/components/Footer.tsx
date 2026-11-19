@@ -1,21 +1,15 @@
 import { phoneLink, store, whatsappLink } from '../config';
-import BrandLockup from './BrandLockup';
 import { FacebookIcon, MessengerIcon, PhoneIcon, WhatsAppIcon } from './ContactIcons';
 import './Footer.css';
-
-
 
 export default function Footer() {
   return (
     <footer className="site-footer">
       <div className="container site-footer__inner">
-        <div className="site-footer__brand">
-          <BrandLockup className="brand-lockup--footer" />
-        </div>
-
         <div className="site-footer__contact">
           <p className="site-footer__heading">تواصل معنا</p>
-          <div className="site-footer__actions">
+
+          <nav className="site-footer__actions" aria-label="تواصل معنا">
             <a
               className="site-footer__icon site-footer__icon--whatsapp"
               href={whatsappLink()}
@@ -27,13 +21,12 @@ export default function Footer() {
               <WhatsAppIcon />
             </a>
             <a
-              className="site-footer__contact-link"
+              className="site-footer__icon site-footer__icon--phone"
               href={phoneLink()}
               aria-label={`اتصال هاتفي على ${store.phoneDisplay}`}
               title={`اتصل بنا: ${store.phoneDisplay}`}
             >
               <PhoneIcon />
-              <bdi dir="ltr">{store.phoneDisplay}</bdi>
             </a>
             <a
               className="site-footer__icon site-footer__icon--messenger"
@@ -55,15 +48,13 @@ export default function Footer() {
             >
               <FacebookIcon />
             </a>
-          </div>
+          </nav>
         </div>
       </div>
 
       <div className="container site-footer__bottom">
         <p dir="ltr">
-          {/* <bdi dir="ltr">© {currentYear}</bdi>
-          {" "} */}
-          <bdi dir="rtl"> مكتب صناع الجودة للتوريدات.</bdi>  
+          <bdi dir="rtl"> مكتب صناع الجودة للتوريدات.</bdi>
         </p>
       </div>
     </footer>

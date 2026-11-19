@@ -15,10 +15,10 @@
   min-height: 68px;
 }
 
-/* The mark keeps its normal place in the header; the wordmark beneath it is
-   centred inside the lockup. */
+/* Mark-only brand link, vertically centred in the sticky header. */
 .site-header__brand {
   display: inline-flex;
+  align-items: center;
   text-decoration: none;
 }
 

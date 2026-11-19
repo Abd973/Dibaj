@@ -9,7 +9,7 @@ export default function Header() {
     <header className="site-header">
       <div className="container site-header__inner">
         <Link to="/" className="site-header__brand" aria-label={store.nameAr}>
-          <BrandLockup />
+          <BrandLockup className="brand-lockup--header" markOnly />
         </Link>
 
         <nav className="site-header__nav" aria-label="تواصل معنا">

@@ -11,18 +11,18 @@ type OpenSection = 'about' | 'inspection' | 'shipping';
  * the seller wants. «نبذة عن ديباج», the inspection policy and shipping expand
  * in place; the two categories and the reviews page are real links.
  *
+ * Only one section can be open at a time: opening another collapses the previous
+ * one, so the menu never turns into a long wall of text on a phone.
+ *
  * Product browsing stays on `/women` and `/men`; those pages keep their own
  * policy and review strip, so nothing here changes them.
  */
 export default function HomePage() {
-  const [open, setOpen] = useState<Record<OpenSection, boolean>>({
-    about: false,
-    inspection: false,
-    shipping: false,
-  });
+  const [open, setOpen] = useState<OpenSection | null>(null);
 
+  /** Selecting the open section closes it; selecting another swaps to it. */
   function toggle(section: OpenSection) {
-    setOpen((current) => ({ ...current, [section]: !current[section] }));
+    setOpen((current) => (current === section ? null : section));
   }
 
   const policy = marketing.receivingPolicy;
@@ -42,17 +42,17 @@ export default function HomePage() {
         </div>
 
         <ul className="home-hub__menu">
-          <li className={`home-hub__item${open.about ? ' home-hub__item--open' : ''}`}>
+          <li className={`home-hub__item${open === 'about' ? ' home-hub__item--open' : ''}`}>
             <button
               type="button"
               id="home-about-toggle"
               className="home-hub__row"
-              aria-expanded={open.about}
+              aria-expanded={open === 'about'}
               aria-controls="home-about-panel"
               onClick={() => toggle('about')}
             >
               <span>نبذة عن ديباج</span>
-              <Chevron open={open.about} />
+              <Chevron open={open === 'about'} />
             </button>
 
             <div
@@ -60,7 +60,7 @@ export default function HomePage() {
               className="home-hub__panel"
               role="region"
               aria-labelledby="home-about-toggle"
-              hidden={!open.about}
+              hidden={open !== 'about'}
             >
               <div className="home-about__copy">
                 {marketing.about.paragraphs.map((paragraph, index) => (
@@ -98,17 +98,17 @@ export default function HomePage() {
             </Link>
           </li>
 
-          <li className={`home-hub__item${open.inspection ? ' home-hub__item--open' : ''}`}>
+          <li className={`home-hub__item${open === 'inspection' ? ' home-hub__item--open' : ''}`}>
             <button
               type="button"
               id="home-inspection-toggle"
               className="home-hub__row"
-              aria-expanded={open.inspection}
+              aria-expanded={open === 'inspection'}
               aria-controls="home-inspection-panel"
               onClick={() => toggle('inspection')}
             >
               <span>سياسة الاستلام والمعاينة</span>
-              <Chevron open={open.inspection} />
+              <Chevron open={open === 'inspection'} />
             </button>
 
             <div
@@ -116,7 +116,7 @@ export default function HomePage() {
               className="home-hub__panel"
               role="region"
               aria-labelledby="home-inspection-toggle"
-              hidden={!open.inspection}
+              hidden={open !== 'inspection'}
             >
               <p className="home-hub__lead">{policy.intro}</p>
               <h2 className="home-hub__panel-title">{inspection.title}</h2>
@@ -128,17 +128,17 @@ export default function HomePage() {
             </div>
           </li>
 
-          <li className={`home-hub__item${open.shipping ? ' home-hub__item--open' : ''}`}>
+          <li className={`home-hub__item${open === 'shipping' ? ' home-hub__item--open' : ''}`}>
             <button
               type="button"
               id="home-shipping-toggle"
               className="home-hub__row"
-              aria-expanded={open.shipping}
+              aria-expanded={open === 'shipping'}
               aria-controls="home-shipping-panel"
               onClick={() => toggle('shipping')}
             >
               <span>الشحن</span>
-              <Chevron open={open.shipping} />
+              <Chevron open={open === 'shipping'} />
             </button>
 
             <div
@@ -146,7 +146,7 @@ export default function HomePage() {
               className="home-hub__panel"
               role="region"
               aria-labelledby="home-shipping-toggle"
-              hidden={!open.shipping}
+              hidden={open !== 'shipping'}
             >
               <h2 className="home-hub__panel-title">{shipping.title}</h2>
               <p className="home-hub__text">{shipping.text}</p>
