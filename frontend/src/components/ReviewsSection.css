@@ -5,6 +5,13 @@
   margin-bottom: var(--space-5);
 }
 
+/* «قراءة المزيد» — the way from the category strip to the full reviews page. */
+.reviews__more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-5);
+}
+
 .reviews__list {
   display: grid;
   gap: var(--space-4);

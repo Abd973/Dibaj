@@ -23,7 +23,9 @@ export default function InspectionSection() {
           </h2>
 
           <p className="inspection__policy">
-            {inspection.note} {shipping.note}
+            {inspection.note}
+            <br />
+            {shipping.note}
           </p>
         </div>
       </div>

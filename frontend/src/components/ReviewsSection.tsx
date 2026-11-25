@@ -1,4 +1,5 @@
 import type { CustomerReview } from '../config';
+import Link from './Link';
 import ReviewCards from './ReviewCards';
 
 export interface ReviewSectionProps {
@@ -14,7 +15,8 @@ export interface ReviewSectionProps {
  *
  * The home experience has its own dedicated `/reviews` page, backed by records
  * the seller manages in the dashboard. This component intentionally keeps using
- * the category-page list so changing one does not change the other.
+ * the category-page list so changing one does not change the other; the
+ * «قراءة المزيد» link is the bridge to the full reviews page.
  */
 export default function ReviewsSection({ reviews }: ReviewSectionProps) {
   const items = reviews
@@ -37,6 +39,12 @@ export default function ReviewsSection({ reviews }: ReviewSectionProps) {
         </h2>
 
         <ReviewCards items={items} />
+
+        <div className="reviews__more">
+          <Link className="btn btn--outline" to="/reviews">
+            قراءة المزيد
+          </Link>
+        </div>
       </div>
     </section>
   );
