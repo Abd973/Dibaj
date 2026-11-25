@@ -28,7 +28,7 @@ Do not switch the backend to Node.js/NestJS or Python, or replace PostgreSQL, un
 ## Frontend Rules
 
 - Use React with Vite and JavaScript or TypeScript only after choosing one deliberately. Do not silently migrate between JavaScript and TypeScript after the project starts.
-- Build mobile-first and make layouts usable on common phone widths as well as desktop.
+- Build mobile-first: phone shoppers are the primary audience and desktop is secondary. Design and verify every feature at common phone widths (320–430px) first; the desktop layout must stay usable but must not drive the design.
 - Use reusable components where they clarify the UI; avoid premature abstraction.
 - Keep API calls in a clear, reusable layer rather than scattering fetch logic through every component.
 - Use mock data only during the UI prototyping phase. Clearly label it as temporary and replace it when backend integration begins.

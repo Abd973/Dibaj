@@ -52,7 +52,7 @@ There is one protected admin account in the initial version. Public admin regist
 
 ## 4. Storefront and Product Catalog
 
-- The site must be responsive and designed mobile-first because customers may arrive from social-media ads.
+- The site is mobile-first: phone shoppers are the primary audience because most customers arrive from social-media ads. Layouts, controls, and interactions are designed and verified for common phone widths first; desktop is supported but secondary.
 - The home page at `/` is a brand menu: a large logo followed by six stacked entries — «نبذة عن ديباج» (expands in place), «رجالي», «حريمي», «سياسة الاستلام والمعاينة» (expands in place), «الشحن» (expands in place), and «آراء العملاء» (opens `/reviews`). There is no marketing hero and no category image tile.
 - The home page's category entries are text buttons; the header and footer do not link to the categories, which keeps the home page as the single place to choose one.
 - `/women` and `/men` are separate catalogue pages. Each lists only the active products assigned to that section, shown with photos, name, price, description, available colours and an «اطلب الآن» button. Each category page repeats the policy and customer feedback below its products, unchanged by the home-page menu.
