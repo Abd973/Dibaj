@@ -38,14 +38,22 @@ export default function ReviewsSection({ reviews }: ReviewSectionProps) {
           آراء عملائنا
         </h2>
 
-        <ReviewCards items={items} />
+        {/* Phones get the link as the last swipe item, right after the reviews. */}
+        <ReviewCards items={items} trailing={<MoreLink />} />
 
+        {/* Desktop shows it below the grid instead. */}
         <div className="reviews__more">
-          <Link className="btn btn--outline" to="/reviews">
-            قراءة المزيد
-          </Link>
+          <MoreLink />
         </div>
       </div>
     </section>
+  );
+}
+
+function MoreLink() {
+  return (
+    <Link className="btn btn--outline" to="/reviews">
+      قراءة المزيد
+    </Link>
   );
 }

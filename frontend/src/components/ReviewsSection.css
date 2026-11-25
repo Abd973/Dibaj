@@ -12,6 +12,11 @@
   margin-top: var(--space-5);
 }
 
+/* Only used by the phone layout, where the link is the last swipe item. */
+.reviews__more-item {
+  display: none;
+}
+
 .reviews__list {
   display: grid;
   gap: var(--space-4);
@@ -100,6 +105,22 @@
   /* A lone review should fill the row instead of sitting beside empty space. */
   .reviews__list > li:only-child {
     flex-basis: 100%;
+  }
+
+  /*
+   * The «قراءة المزيد» link is the final item in the swipe row, so it appears
+   * once the customer reaches the last review instead of taking space below.
+   */
+  .reviews__more {
+    display: none;
+  }
+
+  .reviews__list > li.reviews__more-item {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    padding-inline: var(--space-2);
+    scroll-snap-align: end;
   }
 }
 

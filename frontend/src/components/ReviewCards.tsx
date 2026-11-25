@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import './ReviewsSection.css';
 
 export interface ReviewCardItem {
@@ -10,6 +11,11 @@ interface ReviewCardsProps {
   items: readonly ReviewCardItem[];
   /** The category strip and the full reviews page lay the cards out differently. */
   className?: string;
+  /**
+   * Rendered as the last list item. On phones the category strip uses it for
+   * «قراءة المزيد», so the link scrolls into view after the last review.
+   */
+  trailing?: ReactNode;
 }
 
 /**
@@ -17,7 +23,11 @@ interface ReviewCardsProps {
  * «آراء العملاء» page. Presentational only: the caller supplies the source and
  * decides whether to render anything when the list is empty.
  */
-export default function ReviewCards({ items, className = 'reviews__list' }: ReviewCardsProps) {
+export default function ReviewCards({
+  items,
+  className = 'reviews__list',
+  trailing,
+}: ReviewCardsProps) {
   return (
     <ul className={className}>
       {items.map((item) => (
@@ -32,6 +42,7 @@ export default function ReviewCards({ items, className = 'reviews__list' }: Revi
           </figure>
         </li>
       ))}
+      {trailing && <li className="reviews__more-item">{trailing}</li>}
     </ul>
   );
 }
