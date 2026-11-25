@@ -95,7 +95,7 @@ export const marketing = {
   /** The dedicated page reached from the home menu. */
   reviewsPage: {
     title: 'آراء العملاء',
-    intro: 'صور حقيقية من رسائل عملائنا، بدون تعديل.',
+    intro: 'صور من تعليقات عملائنا',
   },
 
   product: {

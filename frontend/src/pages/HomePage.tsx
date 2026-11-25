@@ -107,7 +107,7 @@ export default function HomePage() {
               aria-controls="home-inspection-panel"
               onClick={() => toggle('inspection')}
             >
-              <span>سياسة الاستلام والمعاينة</span>
+              <span>{policy.title}</span>
               <Chevron open={open === 'inspection'} />
             </button>
 
@@ -118,13 +118,7 @@ export default function HomePage() {
               aria-labelledby="home-inspection-toggle"
               hidden={open !== 'inspection'}
             >
-              <p className="home-hub__lead">{policy.intro}</p>
-              <h2 className="home-hub__panel-title">{inspection.title}</h2>
-              <p className="home-hub__text">{inspection.text}</p>
-              <p className="home-hub__note">
-                <span aria-hidden="true">✓</span>
-                {inspection.note}
-              </p>
+              <p className="home-hub__policy">{inspection.note}</p>
             </div>
           </li>
 
@@ -148,13 +142,7 @@ export default function HomePage() {
               aria-labelledby="home-shipping-toggle"
               hidden={open !== 'shipping'}
             >
-              <h2 className="home-hub__panel-title">{shipping.title}</h2>
-              <p className="home-hub__text">{shipping.text}</p>
-              <p className="home-hub__text">{marketing.product.faq[1].answer}</p>
-              <p className="home-hub__note">
-                <span aria-hidden="true">✓</span>
-                {shipping.note}
-              </p>
+              <p className="home-hub__policy">{shipping.note}</p>
             </div>
           </li>
 

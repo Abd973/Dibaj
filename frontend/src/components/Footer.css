@@ -2,7 +2,7 @@
   margin-top: var(--space-7);
   background: var(--color-primary-dark);
   color: #f3e9e4;
-  padding-top: var(--space-6);
+  padding-block: var(--space-6) var(--space-4);
 }
 
 /* No brand lockup here: the contact block is the only footer content above the
@@ -80,14 +80,10 @@
   transform: none;
 }
 
-.site-footer__bottom {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  justify-content: space-between;
-  margin-top: var(--space-6);
-  padding-block: var(--space-4);
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
+/* Sits directly under the icon row, centred on it. */
+.site-footer__credit {
+  margin: 0;
   font-size: 14px;
   color: #d8c4bc;
+  text-align: center;
 }
