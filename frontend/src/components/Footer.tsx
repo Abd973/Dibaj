@@ -49,13 +49,11 @@ export default function Footer() {
               <FacebookIcon />
             </a>
           </nav>
-        </div>
-      </div>
 
-      <div className="container site-footer__bottom">
-        <p dir="ltr">
-          <bdi dir="rtl"> مكتب صناع الجودة للتوريدات.</bdi>
-        </p>
+          <p className="site-footer__credit" dir="ltr">
+            <bdi dir="rtl"> مكتب صناع الجودة للتوريدات.</bdi>
+          </p>
+        </div>
       </div>
     </footer>
   );
