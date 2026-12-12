@@ -130,6 +130,20 @@ function assertLength(fields: Record<string, string>, key: string, value: string
   }
 }
 
+const SOURCE_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/
+
+/**
+ * The optional `?src=` label from the order link, e.g. `cs` or `owner-fb`.
+ *
+ * It is untrusted input and only ever a label. An invalid value is dropped
+ * rather than failing the order, so a malformed marketing link can never stop a
+ * customer from buying.
+ */
+function orderSource(value: unknown): string | null {
+  const source = text(value).trim().toLowerCase()
+  return SOURCE_PATTERN.test(source) ? source : null
+}
+
 // ---------------------------------------------------------------------------
 // Serializers — snake_case rows become the camelCase contract the UI expects
 // ---------------------------------------------------------------------------
@@ -382,6 +396,9 @@ async function placeOrder(req: Request): Promise<Result> {
   const notes = text(payload.notes)
   if (notes.length > 1000) fields.notes = 'الملاحظات أطول من المسموح (1000 حرف).'
 
+  // Attribution only: never part of pricing or authorization.
+  const source = orderSource(payload.source)
+
   if (Object.keys(fields).length > 0) {
     throw new HttpError(400, 'يرجى تصحيح الحقول المحددة.', fields)
   }
@@ -396,6 +413,7 @@ async function placeOrder(req: Request): Promise<Result> {
     p_city: city,
     p_delivery_address: deliveryAddress,
     p_notes: notes || null,
+    p_source: source,
   })
 
   if (error) {
@@ -437,7 +455,7 @@ async function placeOrder(req: Request): Promise<Result> {
 async function listOrders(): Promise<Row[]> {
   const { data, error } = await db
     .from('orders')
-    .select('id,order_reference,customer_name,customer_phone,governorate,total,status,created_at')
+    .select('id,order_reference,source,customer_name,customer_phone,governorate,total,status,created_at')
     .order('created_at', { ascending: false })
 
   const orders = requireRows('orders', data, error)
@@ -467,6 +485,7 @@ async function listOrders(): Promise<Row[]> {
   return orders.map((order) => ({
     id: order.id,
     orderReference: order.order_reference,
+    source: order.source ?? null,
     customerName: order.customer_name,
     customerPhone: order.customer_phone,
     governorate: order.governorate,
@@ -478,17 +497,18 @@ async function listOrders(): Promise<Row[]> {
 }
 
 async function getOrder(id: number) {
-  const { data: order, error } = await db
+  const { data: orderRow, error } = await db
     .from('orders')
     .select(
-      'id,order_reference,customer_name,customer_phone,customer_phone_alt,governorate,city,' +
+      'id,order_reference,source,customer_name,customer_phone,customer_phone_alt,governorate,city,' +
         'delivery_address,notes,subtotal,shipping_fee,total,status,created_at',
     )
     .eq('id', id)
     .maybeSingle()
 
   if (error) internal('order', error)
-  if (!order) throw new HttpError(404, 'الطلب غير موجود.')
+  if (!orderRow) throw new HttpError(404, 'الطلب غير موجود.')
+  const order = orderRow as unknown as Row
 
   const { data: items, error: itemsError } = await db
     .from('order_items')
@@ -498,6 +518,7 @@ async function getOrder(id: number) {
   return {
     id: order.id,
     orderReference: order.order_reference,
+    source: order.source ?? null,
     customerName: order.customer_name,
     customerPhone: order.customer_phone,
     customerPhoneAlt: order.customer_phone_alt,

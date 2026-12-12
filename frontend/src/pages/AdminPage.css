@@ -362,6 +362,11 @@
   gap: var(--space-2);
 }
 
+/* Status and source filters stack with a little breathing room. */
+.order-filters + .order-filters {
+  margin-top: var(--space-2);
+}
+
 .order-filters__chip {
   display: inline-flex;
   align-items: center;
@@ -410,6 +415,18 @@
 .order-row__ref {
   font-weight: 700;
   color: var(--color-primary);
+}
+
+/* Link tag (`?src=`), used to split sales outside the site. */
+.order-source {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .order-row__name {

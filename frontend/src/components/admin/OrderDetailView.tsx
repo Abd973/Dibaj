@@ -130,6 +130,9 @@ export default function OrderDetailView({ orderId, onBack, onChanged }: OrderDet
             </span>
           </div>
           <p className="admin-muted">{formatDateTime(order.data.createdAt)}</p>
+          {order.data.source && (
+            <p className="admin-muted">المصدر: {order.data.source}</p>
+          )}
 
           <div className="order-detail__grid">
             <div className="order-detail__block">

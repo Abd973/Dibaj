@@ -26,6 +26,8 @@ export interface City {
 export interface OrderSummary {
   id: number;
   orderReference: string;
+  /** Optional code from the link the order came through (`?src=`). */
+  source: string | null;
   customerName: string;
   customerPhone: string;
   governorate: string;
@@ -47,6 +49,8 @@ export interface OrderItemDetail {
 export interface OrderDetail {
   id: number;
   orderReference: string;
+  /** Optional code from the link the order came through (`?src=`). */
+  source: string | null;
   customerName: string;
   customerPhone: string;
   customerPhoneAlt: string | null;
@@ -80,6 +84,8 @@ export interface PlaceOrderPayload {
   city: string;
   deliveryAddress: string;
   notes: string | null;
+  /** Link attribution captured from `?src=`; the server validates it. */
+  source: string | null;
 }
 
 export interface OrderConfirmation {

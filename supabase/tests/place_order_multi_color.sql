@@ -35,6 +35,7 @@ create table storage.buckets (
 \i supabase/migrations/20261107090000_multi_color_orders.sql
 \i supabase/migrations/20261108090000_product_compare_at_price.sql
 \i supabase/migrations/20261118090000_product_category.sql
+\i supabase/migrations/20261212090000_order_source.sql
 
 -- ---------------------------------------------------------------- fixtures
 insert into public.products (id, name, price, category, is_active)
@@ -83,6 +84,9 @@ begin
     if o.shipping_fee <> 60.00 then raise exception 'FAIL shipping: %', o.shipping_fee; end if;
     if o.total <> 1560.00 then raise exception 'FAIL total: %', o.total; end if;
 
+    -- No `?src=` on the order: the tag stays empty.
+    if o.source is not null then raise exception 'FAIL default source: %', o.source; end if;
+
     select count(*) into n from public.order_items where order_id = o.id;
     if n <> 2 then raise exception 'FAIL item count: %', n; end if;
 
@@ -94,6 +98,24 @@ begin
 
     raise notice 'ok: two colours in one order';
 end $$;
+
+-- ---------------------------------------------------------------- source tag
+do $$
+declare o public.orders;
+begin
+    -- Hyphens are allowed and the code is normalised to lowercase.
+    perform public.place_order(1, '[{"variantId":1,"quantity":1}]'::jsonb,
+        'عميل تجريبي', '01012345678', null, 'القاهرة', 'مدينة نصر', 'شارع 9', null, 'My-Ad');
+
+    select * into o from public.orders order by id desc limit 1;
+
+    if o.source <> 'my-ad' then raise exception 'FAIL source: %', o.source; end if;
+    raise notice 'ok: link source is stored (lowercase, hyphens allowed)';
+end $$;
+
+select pg_temp.expect_error('invalid source', 'invalid_source', $q$
+    select public.place_order(1, '[{"variantId":1,"quantity":1}]'::jsonb, 'عميل', '01012345678', null, 'القاهرة', 'مدينة نصر', 'شارع 9', null, 'bad source!')
+$q$);
 
 -- ------------------------------------------------- duplicate colour folding
 do $$
