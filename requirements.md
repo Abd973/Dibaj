@@ -58,7 +58,7 @@ There is one protected admin account in the initial version. Public admin regist
 - `/women` and `/men` are separate catalogue pages. Each lists only the active products assigned to that section, shown with photos, name, price, description, available colours and an «اطلب الآن» button. Each category page repeats the policy and customer feedback below its products, unchanged by the home-page menu.
 - Every product belongs to exactly one category, «حريمي» or «رجالي», stored on the product and chosen by the seller in the dashboard.
 - Pressing «اطلب الآن» opens that product's order form directly underneath its card, so the customer fills in their details and orders without leaving the category page. An order still names exactly one product, but it may contain several of that product's colours, each with its own quantity, so a customer buying two colours pays one shipping fee.
-- Only one order form is open at a time; the same button closes it.
+- Only one order form is open at a time; opening another product's form closes the previous one. While a product's form is open, its «اطلب الآن» button is hidden and only the price remains.
 - Routing uses real paths (`/women`, `/men`, `/reviews`, `/admin`). Static hosts must rewrite those paths to `index.html`; this is configured for both Cloudflare (`frontend/wrangler.jsonc`) and Vercel (`frontend/vercel.json`). Older hash links (`#/admin`, `#/products/<id>`) still resolve, with old product links falling through to the home page.
 - Products may have options such as model, color, or size when relevant.
 - A product can have multiple images if needed.
