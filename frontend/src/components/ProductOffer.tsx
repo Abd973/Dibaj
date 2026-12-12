@@ -18,7 +18,8 @@ interface ProductOfferProps {
 /**
  * One product in the catalogue: photos, name, description, price and the
  * «اطلب الآن» button that opens the order form underneath the card, so a
- * customer never leaves the page to buy.
+ * customer never leaves the page to buy. While the form is open the button is
+ * hidden; opening another product's form closes this one.
  */
 export default function ProductOffer({ product, expanded, onToggle, children }: ProductOfferProps) {
   const panelId = useId();
@@ -44,20 +45,21 @@ export default function ProductOffer({ product, expanded, onToggle, children }: 
           {product.description && <p className="offer__desc">{product.description}</p>}
 
 
-          <div className="offer__footer">
+          <div className={`offer__footer${expanded ? ' offer__footer--solo' : ''}`}>
             {/*
              * RTL flex puts the first child on the right. The main CTA goes
-             * there so it sits under the customer's right thumb on phones.
+             * there so it sits under the customer's right thumb on phones. It
+             * disappears once the form is open, leaving only the price.
              */}
-            <button
-              type="button"
-              className="btn btn--primary btn--lg"
-              aria-expanded={expanded}
-              aria-controls={expanded ? panelId : undefined}
-              onClick={onToggle}
-            >
-              {expanded ? 'إغلاق النموذج' : marketing.product.primaryCta}
-            </button>
+            {!expanded && (
+              <button
+                type="button"
+                className="btn btn--primary btn--lg"
+                onClick={onToggle}
+              >
+                {marketing.product.primaryCta}
+              </button>
+            )}
             <PriceTag
               className="offer__price"
               price={product.price}

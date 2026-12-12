@@ -1,89 +1,17 @@
 .site-footer {
   margin-top: var(--space-7);
   background: var(--color-primary-dark);
-  color: #f3e9e4;
-  padding-block: var(--space-6) var(--space-4);
+  color: #d8c4bc;
+  padding-block: var(--space-4);
 }
 
-/* No brand lockup here: the contact block is the only footer content above the
-   copyright line. The page is RTL, so `flex-end` places it at the visual left. */
+/* The page is RTL, so `flex-start` keeps the credit on the visual right. */
 .site-footer__inner {
   display: flex;
-  justify-content: flex-end;
-  color: #f3e9e4;
+  justify-content: flex-start;
 }
 
-.site-footer__contact {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-3);
-}
-
-.site-footer__heading {
-  margin: 0;
-  color: #f3e9e4;
-  font-family: var(--font-heading);
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.4;
-  text-align: center;
-}
-
-.site-footer__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-3);
-}
-
-/* Same round, icon-only buttons as the header, tuned for the dark footer. */
-.site-footer__icon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
-}
-
-.site-footer__icon svg {
-  width: 21px;
-  height: 21px;
-}
-
-.site-footer__icon--whatsapp {
-  color: #5ee09a;
-}
-
-.site-footer__icon--phone {
-  color: #f0cd94;
-}
-
-.site-footer__icon--messenger {
-  color: #80bfff;
-}
-
-.site-footer__icon--facebook {
-  color: #8fb9ff;
-}
-
-.site-footer__icon:hover {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: currentColor;
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-soft);
-}
-
-.site-footer__icon:active {
-  transform: none;
-}
-
-/* Sits directly under the icon row, centred on it. */
 .site-footer__credit {
   margin: 0;
   font-size: 14px;
-  color: #d8c4bc;
-  text-align: center;
 }

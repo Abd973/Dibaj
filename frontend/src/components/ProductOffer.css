@@ -64,6 +64,11 @@
   color: var(--color-primary);
 }
 
+/* Form open: the CTA is gone, so keep the price on the left where it sat. */
+.offer__footer--solo {
+  justify-content: flex-end;
+}
+
 .offer__form {
   padding: var(--space-4);
   background: var(--color-primary-soft);
