@@ -9,9 +9,17 @@ import OrderDetailView from './OrderDetailView';
 /** `ALL` is the extra «الكل» chip; otherwise an order must match this status. */
 type StatusFilter = OrderStatus | 'ALL';
 
+/**
+ * Sentinels for the source filter. Stored codes are lowercase and cannot start
+ * with an underscore, so neither can collide with a real `?src=` value.
+ */
+const ALL_SOURCES = 'ALL';
+const NO_SOURCE = '__none__';
+
 export default function OrdersPanel() {
   const orders = useApiData(api.listOrders);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [sourceFilter, setSourceFilter] = useState(ALL_SOURCES);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -30,13 +38,45 @@ export default function OrdersPanel() {
 
   // Filtering happens on the already-loaded list, so switching chips is instant
   // and does not call the API again.
-  const visibleOrders = (orders.data ?? []).filter(
-    (order) => statusFilter === 'ALL' || order.status === statusFilter,
-  );
+  const allOrders = orders.data ?? [];
 
-  // Counts ignore the active filter, so every chip shows the real total.
+  // Every source present in the loaded orders, plus untagged orders as a bucket.
+  const sourceCounts = new Map<string, number>();
+  let untaggedCount = 0;
+  for (const order of allOrders) {
+    if (order.source) {
+      sourceCounts.set(order.source, (sourceCounts.get(order.source) ?? 0) + 1);
+    } else {
+      untaggedCount += 1;
+    }
+  }
+  const sources = [...sourceCounts.keys()].sort();
+
+  // A single bucket means filtering would change nothing, so hide the group.
+  const hasSourceFilter = sources.length + (untaggedCount > 0 ? 1 : 0) >= 2;
+
+  const visibleOrders = allOrders.filter((order) => {
+    if (statusFilter !== 'ALL' && order.status !== statusFilter) {
+      return false;
+    }
+    if (sourceFilter === ALL_SOURCES) {
+      return true;
+    }
+    if (sourceFilter === NO_SOURCE) {
+      return !order.source;
+    }
+    return order.source === sourceFilter;
+  });
+
+  // Counts ignore the active filters, so every chip shows the real total.
   const countFor = (status: StatusFilter) =>
-    (orders.data ?? []).filter((order) => status === 'ALL' || order.status === status).length;
+    allOrders.filter((order) => status === 'ALL' || order.status === status).length;
+
+  const countForSource = (source: string) => {
+    if (source === ALL_SOURCES) return allOrders.length;
+    if (source === NO_SOURCE) return untaggedCount;
+    return sourceCounts.get(source) ?? 0;
+  };
 
   async function handleDeleteOrder(id: number) {
     setMessage(null);
@@ -114,12 +154,61 @@ export default function OrdersPanel() {
         </div>
       )}
 
+      {/* Only shown when the list actually contains more than one bucket. */}
+      {orders.data && orders.data.length > 0 && hasSourceFilter && (
+        <div className="order-filters" role="group" aria-label="تصفية الطلبات حسب المصدر">
+          <button
+            type="button"
+            className={
+              'order-filters__chip' +
+              (sourceFilter === ALL_SOURCES ? ' order-filters__chip--active' : '')
+            }
+            aria-pressed={sourceFilter === ALL_SOURCES}
+            onClick={() => setSourceFilter(ALL_SOURCES)}
+          >
+            كل المصادر
+            <span className="order-filters__count">{countForSource(ALL_SOURCES)}</span>
+          </button>
+
+          {sources.map((source) => (
+            <button
+              key={source}
+              type="button"
+              className={
+                'order-filters__chip' +
+                (sourceFilter === source ? ' order-filters__chip--active' : '')
+              }
+              aria-pressed={sourceFilter === source}
+              onClick={() => setSourceFilter(source)}
+            >
+              <span dir="ltr">{source}</span>
+              <span className="order-filters__count">{countForSource(source)}</span>
+            </button>
+          ))}
+
+          {untaggedCount > 0 && (
+            <button
+              type="button"
+              className={
+                'order-filters__chip' +
+                (sourceFilter === NO_SOURCE ? ' order-filters__chip--active' : '')
+              }
+              aria-pressed={sourceFilter === NO_SOURCE}
+              onClick={() => setSourceFilter(NO_SOURCE)}
+            >
+              بدون مصدر
+              <span className="order-filters__count">{countForSource(NO_SOURCE)}</span>
+            </button>
+          )}
+        </div>
+      )}
+
       {orders.data && orders.data.length === 0 && (
         <p className="admin-muted">لا توجد طلبات بعد. ستظهر هنا فور وصول أول طلب.</p>
       )}
 
       {orders.data && orders.data.length > 0 && visibleOrders.length === 0 && (
-        <p className="admin-muted">لا توجد طلبات بهذه الحالة.</p>
+        <p className="admin-muted">لا توجد طلبات مطابقة للتصفية.</p>
       )}
 
       {visibleOrders.length > 0 && (
@@ -130,6 +219,11 @@ export default function OrdersPanel() {
                 <p className="order-row__ref" dir="ltr">
                   {order.orderReference}
                 </p>
+                {order.source && (
+                  <p className="order-source" dir="ltr">
+                    المصدر: {order.source}
+                  </p>
+                )}
                 <p className="order-row__name">
                   {order.customerName} · <span dir="ltr">{order.customerPhone}</span>
                 </p>

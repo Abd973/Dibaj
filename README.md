@@ -25,6 +25,14 @@ frontend.
 - **Order placement** calls `place_order()` in Postgres, so the order and its
   items (one per ordered colour) are written in one transaction and every price
   comes from the database.
+- **Order link tags.** A shared link can carry `?src=<code>`, for example
+  `https://dibaj.trade/women?src=my-ad` for one ad and
+  `https://dibaj.trade/women?src=cs` for another seller. The storefront remembers
+  the code for the browsing session and sends it with the order, and
+  `place_order()` stores it in `orders.source`. It is a label only — never used
+  for prices, availability, or access — so sales can be split outside the site.
+  The dashboard shows the tag on each order and can filter the list by source.
+  A link without `?src=` stores nothing.
 - **Row Level Security** is on everywhere. The anon key can read only active
   products, enabled shipping rates/cities, and the settings row; orders, order
   items and the admin list are unreadable to it. Only the service role behind the
@@ -139,6 +147,19 @@ fail. Once step 4 finishes, filtering is live.
 
 Do not deploy the function before the frontend: the old dashboard does not send a
 category, so saving products would be rejected until the new frontend is live.
+
+### Order-source release
+
+`20261212090000_order_source.sql` adds `orders.source` and gives `place_order` an
+optional source argument. Deploy in this order:
+
+1. Back up: `npx supabase db dump -f backup-$(date +%F).sql`.
+2. Apply the schema: `npx supabase db push`.
+3. Deploy the function: `npx supabase functions deploy api`.
+4. Deploy the frontend.
+
+The argument defaults to `null`, so the old function and the old frontend keep
+placing orders (with no tag) between steps 2 and 4.
 
 ## Costs and limits
 

@@ -8,6 +8,7 @@ import { normalizeEgyptianPhone } from '../lib/phone';
 import { PRODUCT_PLACEHOLDER } from '../lib/productImage';
 import PriceTag from './PriceTag';
 import { api, ApiError, resolveImageUrl } from '../lib/api';
+import { currentOrderSource } from '../lib/orderSource';
 import './OrderForm.css';
 
 interface OrderFormProps {
@@ -324,6 +325,7 @@ export default function OrderForm({
         city: values.city === OTHER_CITY ? values.cityOther.trim() : values.city,
         deliveryAddress: values.address.trim(),
         notes: values.notes.trim() || null,
+        source: currentOrderSource(),
       });
       setOrderReference(confirmation.orderReference);
     } catch (error) {

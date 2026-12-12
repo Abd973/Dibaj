@@ -121,6 +121,7 @@ The exact required fields and validation rules can be refined before implementat
 - The admin can view orders, inspect their details, and update status.
 - Store a snapshot of each ordered item's product name, selected variant/options, unit price, and quantity. Subsequent product edits or price changes must not alter historical orders.
 - Store the order subtotal, shipping fee, and final total as order-time values.
+- A link may carry a short source code in its query string (`?src=<code>`, for example `?src=my-ad`). Remember it for the visit and store it on the order as `source` so sales and commission can be split outside the application. It is a label only and must never affect prices, availability, or order visibility. The dashboard shows the tag and can filter orders by it.
 - The admin needs enough information to manually copy shipment/customer details into the shipping provider's own system.
 - No shipping-provider API integration is planned for the first version.
 - Cancellation rules (including whether customers can cancel directly) are still to be decided. For the first version, admin status management is sufficient unless agreed otherwise.
@@ -169,7 +170,7 @@ The final schema should be designed before implementing persistence. Suggested e
 - `cities` (governorate reference, city/center name, display order, visible state) — independent of `shipping_rates`
 - `store_settings` (seller-managed settings such as the free-shipping minimum quantity)
 - `reviews` (home-page review screenshots, stored in a public bucket; upload/delete only)
-- `orders`
+- `orders` (including the optional link `source` code)
 - `order_items`
 
 Potential relationships:
@@ -177,6 +178,7 @@ Potential relationships:
 - An order has one or more order items: one row per ordered colour, each with its own quantity and line total.
 - An order item references a product/variant where practical, but also stores immutable order-time snapshots of the name/options and unit price.
 - An order stores the delivery/contact details and order-time subtotal, shipping fee, and final total.
+- An order may also store the optional `?src=` link code that brought the customer in.
 
 Use database constraints and transactions where appropriate, especially when creating an order and its order items.
 
@@ -234,6 +236,7 @@ The MVP is ready for real customers only when:
 9. Production uses HTTPS, configured secrets, persistent storage, and a tested backup/restore process.
 10. The customer receives a clear confirmation after the order is successfully saved.
 11. When the total number of ordered pieces reaches the seller-configured free-shipping threshold, the shipping fee is zero and the order snapshot records that zero fee.
+12. When the customer arrives through a link carrying `?src=<code>`, the saved order records that code so sales from different links can be told apart.
 
 ## 15. Suggested Implementation Plan
 
