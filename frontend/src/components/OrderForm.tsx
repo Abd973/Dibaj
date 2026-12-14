@@ -822,7 +822,7 @@ export default function OrderForm({
         )}
 
         <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
-          {submitting ? 'جارٍ إرسال الطلب…' : 'إرسال الطلب'}
+          {submitting ? 'جارٍ إرسال الطلب…' : 'تأكيد الطلب'}
         </button>
       </form>
     </div>
