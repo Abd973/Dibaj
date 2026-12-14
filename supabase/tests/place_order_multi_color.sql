@@ -36,6 +36,7 @@ create table storage.buckets (
 \i supabase/migrations/20261108090000_product_compare_at_price.sql
 \i supabase/migrations/20261118090000_product_category.sql
 \i supabase/migrations/20261212090000_order_source.sql
+\i supabase/migrations/20261214090000_checkout_leads.sql
 
 -- ---------------------------------------------------------------- fixtures
 insert into public.products (id, name, price, category, is_active)
@@ -286,6 +287,116 @@ begin
     raise notice 'ok: orders charge the normal price, never the compare-at price';
 end $$;
 
+-- ------------------------------------------------------------ abandoned leads
+do $$
+declare lead public.checkout_leads;
+begin
+    perform public.save_checkout_lead(
+        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,
+        '01012345678',
+        '  عميل متردد  ',
+        1,
+        '[{"variantId":1,"quantity":2},{"variantId":2,"quantity":1}]'::jsonb,
+        'القاهرة', 'مدينة نصر', 'شارع 9', 'My-Ad');
+
+    select * into lead from public.checkout_leads
+    where checkout_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid;
+
+    if lead.status <> 'OPEN' then raise exception 'FAIL lead status: %', lead.status; end if;
+    if lead.customer_name <> 'عميل متردد' then raise exception 'FAIL lead name: %', lead.customer_name; end if;
+    if lead.source <> 'my-ad' then raise exception 'FAIL lead source: %', lead.source; end if;
+    if lead.product_name <> 'شال' then raise exception 'FAIL lead product: %', lead.product_name; end if;
+    if jsonb_array_length(lead.items) <> 2 then raise exception 'FAIL lead items: %', lead.items; end if;
+    if lead.items -> 0 ->> 'variant_name' <> 'أحمر'
+        or (lead.items -> 0 ->> 'quantity')::integer <> 2 then
+        raise exception 'FAIL lead colour snapshot: %', lead.items;
+    end if;
+
+    raise notice 'ok: a valid phone is saved as one open lead with a colour snapshot';
+end $$;
+
+-- The same form saves again: it must not create a second row.
+do $$
+declare n integer; lead public.checkout_leads;
+begin
+    perform public.save_checkout_lead(
+        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,
+        '01098765432', 'اسم محدث', 1, '[]'::jsonb, '', '', '', null);
+
+    select count(*) into n from public.checkout_leads
+    where checkout_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid;
+    if n <> 1 then raise exception 'FAIL duplicate leads: %', n; end if;
+
+    select * into lead from public.checkout_leads
+    where checkout_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid;
+    if lead.customer_phone <> '01098765432' or lead.customer_name <> 'اسم محدث' then
+        raise exception 'FAIL lead update: %, %', lead.customer_phone, lead.customer_name;
+    end if;
+    if lead.source is not null then raise exception 'FAIL cleared source: %', lead.source; end if;
+
+    raise notice 'ok: repeated saves update the same lead row';
+end $$;
+
+-- Dismissing hides the lead for good; a late save must not bring it back.
+do $$
+declare result text; s text;
+begin
+    perform public.save_checkout_lead(
+        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid,
+        '01012345678', null, 1, '[]'::jsonb, null, null, null, null);
+
+    update public.checkout_leads set status = 'DISMISSED'
+    where checkout_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid;
+
+    result := public.save_checkout_lead(
+        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid,
+        '01098765432', null, 1, '[]'::jsonb, null, null, null, null);
+
+    select status into s from public.checkout_leads
+    where checkout_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid;
+
+    if result <> 'IGNORED' or s <> 'DISMISSED' then
+        raise exception 'FAIL dismissed lead reopened: %, %', result, s;
+    end if;
+    raise notice 'ok: a dismissed lead is not reopened by a late save';
+end $$;
+
+-- Converted by the order: a save that arrives late must not reopen it.
+do $$
+declare result text; s text;
+begin
+    perform public.save_checkout_lead(
+        'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'::uuid,
+        '01012345678', null, 1, '[]'::jsonb, null, null, null, null);
+
+    update public.checkout_leads set status = 'CONVERTED'
+    where checkout_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'::uuid;
+
+    result := public.save_checkout_lead(
+        'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'::uuid,
+        '01098765432', null, 1, '[]'::jsonb, null, null, null, null);
+
+    select status into s from public.checkout_leads
+    where checkout_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'::uuid;
+
+    if result <> 'IGNORED' or s <> 'CONVERTED' then
+        raise exception 'FAIL converted lead reopened: %, %', result, s;
+    end if;
+    raise notice 'ok: a converted lead is not reopened by a late save';
+end $$;
+
+select pg_temp.expect_error('invalid lead phone', 'invalid_phone', $q$
+    select public.save_checkout_lead(
+        'cccccccc-cccc-4ccc-8ccc-cccccccccccc'::uuid,
+        '0101234', null, 1, '[]'::jsonb, null, null, null, null)
+$q$);
+
+select pg_temp.expect_error('a colour from another product', 'invalid_items', $q$
+    select public.save_checkout_lead(
+        'cccccccc-cccc-4ccc-8ccc-cccccccccccc'::uuid,
+        '01012345678', null, 1, '[{"variantId":4,"quantity":1}]'::jsonb, null, null, null, null)
+$q$);
+
 -- ------------------------------------------------- totals always reconcile
 do $$
 declare bad integer;
@@ -313,6 +424,22 @@ begin
 
     if not blocked then raise exception 'FAIL: anon could execute place_order'; end if;
     raise notice 'ok: anon is denied execute';
+end $$;
+
+do $$
+declare blocked boolean := false;
+begin
+    execute 'set local role anon';
+    begin
+        perform public.save_checkout_lead(
+            'dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid,
+            '01012345678', null, 1, '[]'::jsonb, null, null, null, null);
+    exception when insufficient_privilege then blocked := true;
+    end;
+    execute 'reset role';
+
+    if not blocked then raise exception 'FAIL: anon could execute save_checkout_lead'; end if;
+    raise notice 'ok: anon is denied execute on lead saving';
 end $$;
 
 select 'ALL TESTS PASSED' as result;

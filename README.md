@@ -33,10 +33,19 @@ frontend.
   for prices, availability, or access — so sales can be split outside the site.
   The dashboard shows the tag on each order and can filter the list by source.
   A link without `?src=` stores nothing.
+- **Abandoned-checkout leads.** Once a valid phone is entered, the form is saved
+  to `checkout_leads` — with the name, chosen colours, any delivery fields filled
+  so far, and the link source when present — even if the customer never presses
+  «إرسال الطلب», regardless of which link brought them in. One `checkoutId` per
+  form means repeated saves (on blur, and when the page closes or the form is
+  left) update the same row instead of adding duplicates. A submitted order marks
+  that lead `CONVERTED`; the seller sees the remaining open leads in the separate
+  «طلبات غير مكتملة» tab and dismisses them after calling. A lead is never an
+  order: it has no prices, totals, or status, and only a phone is required.
 - **Row Level Security** is on everywhere. The anon key can read only active
   products, enabled shipping rates/cities, and the settings row; orders, order
-  items and the admin list are unreadable to it. Only the service role behind the
-  function writes.
+  items, checkout leads and the admin list are unreadable to it. Only the service
+  role behind the function writes.
 
 ## Run locally
 
@@ -148,18 +157,25 @@ fail. Once step 4 finishes, filtering is live.
 Do not deploy the function before the frontend: the old dashboard does not send a
 category, so saving products would be rejected until the new frontend is live.
 
-### Order-source release
+### Order-source and abandoned-lead release
 
-`20261212090000_order_source.sql` adds `orders.source` and gives `place_order` an
-optional source argument. Deploy in this order:
+Two migrations ship together:
+
+- `20261212090000_order_source.sql` adds `orders.source` and gives `place_order`
+  an optional source argument.
+- `20261214090000_checkout_leads.sql` adds `checkout_leads` and
+  `save_checkout_lead()` for forms that are filled in but not submitted.
+
+Deploy in this order:
 
 1. Back up: `npx supabase db dump -f backup-$(date +%F).sql`.
 2. Apply the schema: `npx supabase db push`.
 3. Deploy the function: `npx supabase functions deploy api`.
 4. Deploy the frontend.
 
-The argument defaults to `null`, so the old function and the old frontend keep
-placing orders (with no tag) between steps 2 and 4.
+The new order-source argument defaults to `null`, and lead saving is optional, so
+the old function and the old frontend keep placing orders (with no tag and no
+leads) between steps 2 and 4.
 
 ## Costs and limits
 

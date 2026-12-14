@@ -2,6 +2,7 @@ import BrandLockup from '../BrandLockup';
 import Link from '../Link';
 import type { AdminSection } from '../../lib/router';
 import OrdersPanel from './OrdersPanel';
+import LeadsPanel from './LeadsPanel';
 import ProductsPanel from './ProductsPanel';
 import ReviewsPanel from './ReviewsPanel';
 import ShippingPanel from './ShippingPanel';
@@ -9,6 +10,7 @@ import SettingsPanel from './SettingsPanel';
 
 const sections: { id: AdminSection; label: string }[] = [
   { id: 'orders', label: 'الطلبات' },
+  { id: 'leads', label: 'طلبات غير مكتملة' },
   { id: 'products', label: 'المنتجات' },
   { id: 'reviews', label: 'آراء العملاء' },
   { id: 'shipping', label: 'الشحن' },
@@ -21,10 +23,9 @@ interface AdminDashboardProps {
 }
 
 /**
- * The admin home: a large store logo with the four section links in a 2×2 grid
- * underneath. Reading order in RTL puts «الطلبات» on the top right. Each button
- * is a real path (`/admin/orders`, …), so the browser Back button and page
- * refresh keep the seller in the right section.
+ * The admin home: a large store logo with one link per section underneath.
+ * Each button is a real path (`/admin/orders`, …), so the browser Back button
+ * and page refresh keep the seller in the right section.
  */
 export default function AdminDashboard({ section }: AdminDashboardProps) {
   if (section) {
@@ -36,6 +37,7 @@ export default function AdminDashboard({ section }: AdminDashboardProps) {
         </Link>
 
         {section === 'orders' && <OrdersPanel />}
+        {section === 'leads' && <LeadsPanel />}
         {section === 'products' && <ProductsPanel />}
         {section === 'reviews' && <ReviewsPanel />}
         {section === 'shipping' && <ShippingPanel />}

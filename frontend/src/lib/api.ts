@@ -14,6 +14,7 @@ import type {
   VariantWritePayload,
 } from '../types/admin';
 import type { Review } from '../types/review';
+import type { CheckoutLead, SaveLeadPayload } from '../types/lead';
 import { supabase } from './supabase';
 
 /**
@@ -134,6 +135,12 @@ export const api = {
   getReviews: () => request<Review[]>('/reviews'),
   placeOrder: (payload: PlaceOrderPayload) =>
     request<OrderConfirmation>('/orders', { method: 'POST', ...jsonBody(payload) }),
+  /**
+   * Best-effort abandoned-checkout lead. `keepalive` lets the request finish
+   * while the page closes; failures are ignored by the caller.
+   */
+  saveLead: (payload: SaveLeadPayload, keepalive = false) =>
+    request<void>('/leads', { method: 'POST', keepalive, ...jsonBody(payload) }),
 
   // --- Admin session (Supabase Auth) ---
   login: async (email: string, password: string) => {
@@ -167,6 +174,11 @@ export const api = {
     request<void>(`/admin/orders/${id}/status`, { method: 'PUT', ...jsonBody({ status }) }, { auth: true }),
   deleteOrder: (id: number) =>
     request<void>(`/admin/orders/${id}`, { method: 'DELETE' }, { auth: true }),
+
+  // --- Admin abandoned-checkout leads ---
+  listLeads: () => request<CheckoutLead[]>('/admin/leads', {}, { auth: true }),
+  dismissLead: (id: number) =>
+    request<void>(`/admin/leads/${id}`, { method: 'DELETE' }, { auth: true }),
 
   // --- Admin products ---
   listAllProducts: () => request<AdminProduct[]>('/admin/products', {}, { auth: true }),

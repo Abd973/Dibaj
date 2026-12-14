@@ -86,6 +86,11 @@ export interface PlaceOrderPayload {
   notes: string | null;
   /** Link attribution captured from `?src=`; the server validates it. */
   source: string | null;
+  /**
+   * The form's checkout id, so an already-saved lead becomes CONVERTED instead
+   * of staying in the «طلبات غير مكتملة» list.
+   */
+  checkoutId?: string;
 }
 
 export interface OrderConfirmation {
