@@ -13,7 +13,7 @@ import type { ProductCategory } from '../types/product';
  * understood so a bookmarked dashboard keeps working, but new links always use
  * real paths.
  */
-export type AdminSection = 'orders' | 'products' | 'reviews' | 'shipping' | 'settings';
+export type AdminSection = 'orders' | 'leads' | 'products' | 'reviews' | 'shipping' | 'settings';
 
 export type Route =
   | { name: 'home' }
@@ -21,7 +21,14 @@ export type Route =
   | { name: 'reviews' }
   | { name: 'admin'; section: AdminSection | null };
 
-const ADMIN_SECTIONS: AdminSection[] = ['orders', 'products', 'reviews', 'shipping', 'settings'];
+const ADMIN_SECTIONS: AdminSection[] = [
+  'orders',
+  'leads',
+  'products',
+  'reviews',
+  'shipping',
+  'settings',
+];
 
 /** Turns a clean path (`/women`, `admin/orders`, …) into a route. */
 function parsePath(value: string): Route {

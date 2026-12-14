@@ -1,7 +1,8 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Product } from '../types/product';
 import type { City, ShippingRate } from '../types/order';
+import type { SaveLeadPayload } from '../types/lead';
 import { formatPrice } from '../lib/format';
 import { colourSwatch } from '../lib/colourSwatch';
 import { normalizeEgyptianPhone } from '../lib/phone';
@@ -57,6 +58,21 @@ const OTHER_CITY = '__other__';
 
 /** Key used for the quantity of a product that has no colour variants. */
 const NO_VARIANT = 'none';
+
+/** One id per form session, so every lead save updates the same row. */
+function newCheckoutId(): string {
+  // `randomUUID` needs a secure context; production is HTTPS, but a LAN preview
+  // over plain HTTP should still be able to open the store.
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const random = (Math.random() * 16) | 0;
+    const value = char === 'x' ? random : (random & 0x3) | 0x8;
+    return value.toString(16);
+  });
+}
 
 /** Maps backend field-error names onto the form's own field names. */
 const SERVER_FIELD_MAP: Record<string, OrderFormField> = {
@@ -199,6 +215,11 @@ export default function OrderForm({
   const [cities, setCities] = useState<City[]>([]);
   const [citiesState, setCitiesState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const formId = useId();
+  /** Shared by every save from this form, so the lead is updated, never duplicated. */
+  const [checkoutId, setCheckoutId] = useState(newCheckoutId);
+  /** Once the order is accepted, closing the page must not re-save it as a lead. */
+  const submittedRef = useRef(false);
+  const leadSaveTimer = useRef<number | null>(null);
 
   // Cities are fetched per governorate instead of shipping every list up front.
   // A failure is not fatal: the select still offers "غير ذلك" with free text.
@@ -257,6 +278,94 @@ export default function OrderForm({
   const shippingFee = selectedRate ? (freeShipping ? 0 : selectedRate.fee) : null;
   const total = subtotal + (shippingFee ?? 0);
 
+  /**
+   * What the seller would get if the customer closed the page now. A lead needs
+   * a valid phone; the delivery fields are sent only as far as they are filled.
+   */
+  const leadPayload: SaveLeadPayload | null = (() => {
+    const phone = normalizeEgyptianPhone(values.phone);
+    if (!phone) {
+      return null;
+    }
+
+    const chosenLines =
+      product.variants.length > 0
+        ? lines.map((line) => ({ variantId: Number(line.key), quantity: line.quantity }))
+        : (values.quantities[NO_VARIANT] ?? 0) > 0
+          ? [{ variantId: null, quantity: values.quantities[NO_VARIANT] ?? 0 }]
+          : [];
+
+    return {
+      checkoutId,
+      productId: product.id,
+      items: chosenLines,
+      customerName: values.name.trim(),
+      customerPhone: phone,
+      governorate: values.governorate,
+      city: values.city === OTHER_CITY ? values.cityOther.trim() : values.city,
+      deliveryAddress: values.address.trim(),
+      source: currentOrderSource(),
+    };
+  })();
+
+  // The page-close handlers run outside React's render, so they read the latest
+  // payload from a ref instead of capturing stale form values.
+  const leadRef = useRef(leadPayload);
+  useEffect(() => {
+    leadRef.current = leadPayload;
+  }, [leadPayload]);
+
+  /** Wait for the phone to settle instead of saving on every keystroke. */
+  function scheduleLeadSave() {
+    if (submittedRef.current) {
+      return;
+    }
+    if (leadSaveTimer.current !== null) {
+      window.clearTimeout(leadSaveTimer.current);
+    }
+    leadSaveTimer.current = window.setTimeout(() => {
+      leadSaveTimer.current = null;
+      if (leadRef.current) {
+        // Best-effort: a failed lead save never interrupts the order form.
+        void api.saveLead(leadRef.current).catch(() => {});
+      }
+    }, 1000);
+  }
+
+  /** Save immediately, skipping the debounce; used when the form goes away. */
+  function flushLead() {
+    if (submittedRef.current) {
+      return;
+    }
+    if (leadSaveTimer.current !== null) {
+      window.clearTimeout(leadSaveTimer.current);
+      leadSaveTimer.current = null;
+    }
+    if (leadRef.current) {
+      // `keepalive` lets the request finish while the page goes away.
+      void api.saveLead(leadRef.current, true).catch(() => {});
+    }
+  }
+
+  // Closing the tab or leaving the form is the last chance to keep the lead.
+  useEffect(() => {
+    function onVisibilityChange() {
+      if (document.visibilityState === 'hidden') {
+        flushLead();
+      }
+    }
+
+    window.addEventListener('pagehide', flushLead);
+    // Phones sometimes only report a switch away from the tab.
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', flushLead);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      // In-app navigation unmounts the form without unloading the page.
+      flushLead();
+    };
+  }, []);
+
   function update(key: Exclude<OrderFormField, 'items'>, value: string) {
     setValues((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined }));
@@ -293,12 +402,22 @@ export default function OrderForm({
     setErrors({});
     setSubmitError(null);
     setOrderReference(null);
+    submittedRef.current = false;
+    // A fresh form is a fresh lead; the old one already belongs to a real order.
+    setCheckoutId(newCheckoutId());
   }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (submitting) {
       return;
+    }
+
+    // The order itself converts this form's lead on the server. A pending save
+    // must not race it, or a stale open lead could appear after checkout.
+    if (leadSaveTimer.current !== null) {
+      window.clearTimeout(leadSaveTimer.current);
+      leadSaveTimer.current = null;
     }
 
     const nextErrors = validate(values, product);
@@ -326,7 +445,9 @@ export default function OrderForm({
         deliveryAddress: values.address.trim(),
         notes: values.notes.trim() || null,
         source: currentOrderSource(),
+        checkoutId,
       });
+      submittedRef.current = true;
       setOrderReference(confirmation.orderReference);
     } catch (error) {
       if (error instanceof ApiError) {
@@ -474,6 +595,9 @@ export default function OrderForm({
                 const normalized = normalizeEgyptianPhone(values.phone);
                 if (normalized && normalized !== values.phone) {
                   update('phone', normalized);
+                }
+                if (normalized) {
+                  scheduleLeadSave();
                 }
               }}
             />

@@ -131,6 +131,7 @@ function assertLength(fields: Record<string, string>, key: string, value: string
 }
 
 const SOURCE_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
  * The optional `?src=` label from the order link, e.g. `cs` or `owner-fb`.
@@ -314,6 +315,85 @@ async function storefrontProduct(id: number) {
   )
 }
 
+/**
+ * A lead from an order form that was filled in but not submitted.
+ *
+ * The customer may close the page at any point, so only the phone is required;
+ * everything else is optional. One `checkoutId` per form means repeated saves
+ * update the same row, and a submitted order converts it instead of duplicating it.
+ */
+async function saveLead(req: Request): Promise<Result> {
+  const payload = await bodyJson(req)
+
+  const checkoutId = text(payload.checkoutId)
+  if (!UUID_PATTERN.test(checkoutId)) {
+    throw new HttpError(400, 'طلب غير صالح.', { checkoutId: 'معرّف النموذج غير صالح.' })
+  }
+
+  const productId = int(payload.productId)
+  if (productId === null || productId < 1) {
+    throw new HttpError(400, 'يرجى اختيار المنتج.', { productId: 'يرجى اختيار المنتج.' })
+  }
+
+  const phone = normalizeEgyptianPhone(text(payload.customerPhone))
+  if (!phone) {
+    throw new HttpError(400, 'رقم الهاتف غير صالح.', {
+      customerPhone: 'أدخل رقم هاتف مصري صحيح، مثل 01012345678 أو +201012345678.',
+    })
+  }
+
+  const rawItems = Array.isArray(payload.items) ? payload.items : []
+  const items: { variantId: number | null; quantity: number }[] = []
+
+  if (rawItems.length > 20) {
+    throw new HttpError(400, 'عدد الألوان أكبر من المسموح.')
+  }
+
+  for (const entry of rawItems) {
+    const item = (entry ?? {}) as Row
+
+    const quantity = int(item.quantity)
+    if (quantity === null || quantity < 1 || quantity > 999) {
+      throw new HttpError(400, 'الكمية يجب أن تكون بين 1 و999.')
+    }
+
+    let variantId: number | null = null
+    if (item.variantId !== null && item.variantId !== undefined) {
+      variantId = int(item.variantId)
+      if (variantId === null || variantId < 1) {
+        throw new HttpError(400, 'الخيار غير صالح.')
+      }
+    }
+
+    items.push({ variantId, quantity })
+  }
+
+  const { error } = await db.rpc('save_checkout_lead', {
+    p_checkout_id: checkoutId,
+    p_customer_phone: phone,
+    p_customer_name: text(payload.customerName),
+    p_product_id: productId,
+    p_items: items,
+    p_governorate: text(payload.governorate),
+    p_city: text(payload.city),
+    p_delivery_address: text(payload.deliveryAddress),
+    p_source: orderSource(payload.source),
+  })
+
+  if (error) {
+    const messages: Record<string, string> = {
+      invalid_phone: 'رقم الهاتف غير صالح.',
+      invalid_items: 'بيانات الألوان غير صالحة.',
+      product_unavailable: 'هذا المنتج غير متوفر حاليًا.',
+    }
+    const key = Object.keys(messages).find((code) => String(error.message).includes(code))
+    if (key) throw new HttpError(422, messages[key])
+    internal('save_checkout_lead', error)
+  }
+
+  return { status: 204 }
+}
+
 async function placeOrder(req: Request): Promise<Result> {
   let payload: Row
   try {
@@ -445,6 +525,18 @@ async function placeOrder(req: Request): Promise<Result> {
     internal('place_order', error)
   }
 
+  // The form may already have saved a lead before the customer pressed submit.
+  // It is no longer abandoned; a failure here must never fail the order.
+  const checkoutId = text(payload.checkoutId)
+  if (UUID_PATTERN.test(checkoutId)) {
+    const { error: leadError } = await db
+      .from('checkout_leads')
+      .update({ status: 'CONVERTED' })
+      .eq('checkout_id', checkoutId)
+      .eq('status', 'OPEN')
+    if (leadError) console.error('[api] lead conversion failed', leadError)
+  }
+
   return { status: 201, body: { orderReference: reference } }
 }
 
@@ -567,6 +659,56 @@ async function deleteOrder(id: number): Promise<Result> {
 
   if (error) internal('delete order', error)
   if (!data || data.length === 0) throw new HttpError(404, 'الطلب غير موجود.')
+  return { status: 204 }
+}
+
+// ---------------------------------------------------------------------------
+// Admin: abandoned-checkout leads
+// ---------------------------------------------------------------------------
+
+async function listLeads(): Promise<Row[]> {
+  const { data, error } = await db
+    .from('checkout_leads')
+    .select('id,customer_phone,customer_name,product_name,items,governorate,city,delivery_address,source,updated_at')
+    .eq('status', 'OPEN')
+    .order('updated_at', { ascending: false })
+
+  return requireRows('checkout leads', data, error).map((lead) => ({
+    id: lead.id,
+    customerPhone: lead.customer_phone,
+    customerName: lead.customer_name,
+    productName: lead.product_name,
+    itemsSummary: Array.isArray(lead.items)
+      ? lead.items
+          .map((entry) => {
+            const line = (entry ?? {}) as Row
+            // A product without colours has no variant name; the product name
+            // is already shown beside this summary.
+            return line.variant_name
+              ? `${line.variant_name} × ${line.quantity}`
+              : `${line.quantity} قطعة`
+          })
+          .join('، ')
+      : '',
+    governorate: lead.governorate ?? '',
+    city: lead.city ?? '',
+    deliveryAddress: lead.delivery_address ?? '',
+    source: lead.source ?? null,
+    updatedAt: lead.updated_at,
+  }))
+}
+
+/** Hides a lead from the open list without deleting its history. */
+async function dismissLead(id: number): Promise<Result> {
+  const { data, error } = await db
+    .from('checkout_leads')
+    .update({ status: 'DISMISSED' })
+    .eq('id', id)
+    .eq('status', 'OPEN')
+    .select('id')
+
+  if (error) internal('dismiss lead', error)
+  if (!data || data.length === 0) throw new HttpError(404, 'الطلب غير المكتمل غير موجود.')
   return { status: 204 }
 }
 
@@ -974,6 +1116,11 @@ async function route(req: Request, url: URL, path: string): Promise<Result> {
       if (!parts[3] && method === 'DELETE') return deleteOrder(id)
     }
 
+    if (section === 'leads') {
+      if (!parts[2] && method === 'GET') return { body: await listLeads() }
+      if (!parts[3] && method === 'DELETE') return dismissLead(pathId(parts[2]))
+    }
+
     if (section === 'products') {
       if (!parts[2] && method === 'GET') return { body: await adminProducts() }
       if (!parts[2] && method === 'POST') return createProduct(await bodyJson(req))
@@ -1050,6 +1197,11 @@ async function route(req: Request, url: URL, path: string): Promise<Result> {
 
   if (parts[0] === 'orders' && method === 'POST') {
     return placeOrder(req)
+  }
+
+  // Best-effort lead from an order form the customer has not submitted.
+  if (parts[0] === 'leads' && method === 'POST') {
+    return saveLead(req)
   }
 
   throw new HttpError(404, 'العنصر غير موجود.')

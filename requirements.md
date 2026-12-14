@@ -58,6 +58,7 @@ There is one protected admin account in the initial version. Public admin regist
 - `/women` and `/men` are separate catalogue pages. Each lists only the active products assigned to that section, shown with photos, name, price, description, available colours and an «اطلب الآن» button. Each category page repeats the policy and customer feedback below its products, unchanged by the home-page menu.
 - Every product belongs to exactly one category, «حريمي» or «رجالي», stored on the product and chosen by the seller in the dashboard.
 - Pressing «اطلب الآن» opens that product's order form directly underneath its card, so the customer fills in their details and orders without leaving the category page. An order still names exactly one product, but it may contain several of that product's colours, each with its own quantity, so a customer buying two colours pays one shipping fee.
+- Once the customer enters a valid phone number, the form is saved as a lead even if they never press «إرسال الطلب», including when they close the page or leave the form. This does not depend on the link they arrived from. The lead keeps the phone, name, chosen colours, any delivery fields already filled, and the link source when present, and is updated rather than duplicated while the form stays open. It is not an order and has no prices or totals.
 - Only one order form is open at a time; opening another product's form closes the previous one. While a product's form is open, its «اطلب الآن» button is hidden and only the price remains.
 - Routing uses real paths (`/women`, `/men`, `/reviews`, `/admin`). Static hosts must rewrite those paths to `index.html`; this is configured for both Cloudflare (`frontend/wrangler.jsonc`) and Vercel (`frontend/vercel.json`). Older hash links (`#/admin`, `#/products/<id>`) still resolve, with old product links falling through to the home page.
 - Products may have options such as model, color, or size when relevant.
@@ -122,6 +123,7 @@ The exact required fields and validation rules can be refined before implementat
 - Store a snapshot of each ordered item's product name, selected variant/options, unit price, and quantity. Subsequent product edits or price changes must not alter historical orders.
 - Store the order subtotal, shipping fee, and final total as order-time values.
 - A link may carry a short source code in its query string (`?src=<code>`, for example `?src=my-ad`). Remember it for the visit and store it on the order as `source` so sales and commission can be split outside the application. It is a label only and must never affect prices, availability, or order visibility. The dashboard shows the tag and can filter orders by it.
+- An order form is saved as a `checkout_leads` row once its phone number is valid, even if the customer does not submit. Repeated saves from the same form update that row by its browser-generated `checkout_id`. Submitting the order marks the lead `CONVERTED`; the seller dismissing it marks it `DISMISSED`. Only `OPEN` leads appear in the dashboard. A lead is never treated as an order and never receives prices, totals, or an order status.
 - The admin needs enough information to manually copy shipment/customer details into the shipping provider's own system.
 - No shipping-provider API integration is planned for the first version.
 - Cancellation rules (including whether customers can cancel directly) are still to be decided. For the first version, admin status management is sufficient unless agreed otherwise.
@@ -140,6 +142,7 @@ The private dashboard should allow the seller to:
 - Sign in securely.
 - View orders and order details.
 - Change order status.
+- Review «طلبات غير مكتملة»: phone-first leads from forms that were started but not submitted, with the name, product/colours, and any delivery details filled so far. The seller calls the customer and then dismisses the lead; it stays hidden from the open list.
 - Create, edit, activate/deactivate, and manage products and variants, including assigning each product to «حريمي» or «رجالي».
 - Upload and delete the screenshots shown on the home page's `/reviews` page.
 - Manage governorate shipping rates and destination availability.
@@ -172,6 +175,7 @@ The final schema should be designed before implementing persistence. Suggested e
 - `reviews` (home-page review screenshots, stored in a public bucket; upload/delete only)
 - `orders` (including the optional link `source` code)
 - `order_items`
+- `checkout_leads` (phone-first leads from unsubmitted forms, with a browser-generated `checkout_id` and an `OPEN`/`CONVERTED`/`DISMISSED` status)
 
 Potential relationships:
 - A product can have many variants and images.
@@ -179,6 +183,7 @@ Potential relationships:
 - An order item references a product/variant where practical, but also stores immutable order-time snapshots of the name/options and unit price.
 - An order stores the delivery/contact details and order-time subtotal, shipping fee, and final total.
 - An order may also store the optional `?src=` link code that brought the customer in.
+- A checkout lead references the product it was started for and snapshots the chosen colour names; it is independent of orders and is marked converted only by the matching `checkout_id`.
 
 Use database constraints and transactions where appropriate, especially when creating an order and its order items.
 
@@ -237,6 +242,7 @@ The MVP is ready for real customers only when:
 10. The customer receives a clear confirmation after the order is successfully saved.
 11. When the total number of ordered pieces reaches the seller-configured free-shipping threshold, the shipping fee is zero and the order snapshot records that zero fee.
 12. When the customer arrives through a link carrying `?src=<code>`, the saved order records that code so sales from different links can be told apart.
+13. When a valid phone number is entered in an order form that is not submitted, the form is saved as one open lead (updated in place, never duplicated); submitting the order converts it, and the seller can dismiss it from «طلبات غير مكتملة».
 
 ## 15. Suggested Implementation Plan
 
