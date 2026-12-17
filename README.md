@@ -33,15 +33,18 @@ frontend.
   for prices, availability, or access — so sales can be split outside the site.
   The dashboard shows the tag on each order and can filter the list by source.
   A link without `?src=` stores nothing.
-- **Abandoned-checkout leads.** Once a valid phone is entered, the form is saved
-  to `checkout_leads` — with the name, chosen colours, any delivery fields filled
-  so far, and the link source when present — even if the customer never presses
-  «إرسال الطلب», regardless of which link brought them in. One `checkoutId` per
-  form means repeated saves (on blur, and when the page closes or the form is
-  left) update the same row instead of adding duplicates. A submitted order marks
-  that lead `CONVERTED`; the seller sees the remaining open leads in the separate
-  «طلبات غير مكتملة» tab and dismisses them after calling. A lead is never an
-  order: it has no prices, totals, or status, and only a phone is required.
+- **Abandoned-checkout leads (incomplete orders).** Once a valid phone is entered,
+  the form is saved to `checkout_leads` — with the name, chosen colours, any
+  delivery fields filled so far, and the link source when present — even if the
+  customer never presses «إرسال الطلب», regardless of which link brought them in.
+  One `checkoutId` per form means repeated saves (on blur, and when the page closes
+  or the form is left) update the same row instead of adding duplicates.
+  Incomplete forms are opened from the «طلبات غير مكتملة» button beside «تحديث»
+  inside «الطلبات», so they never mix into the normal orders list. Each shows a
+  «غير مكتمل» / «مكتمل» tag with a details view and delete action like an order.
+  The seller can move the tag to «مكتمل» or back. A submitted order marks that
+  lead `CONVERTED` and removes it from the list. A lead is never an order: it has
+  no prices or totals, and only a phone is required.
 - **Row Level Security** is on everywhere. The anon key can read only active
   products, enabled shipping rates/cities, and the settings row; orders, order
   items, checkout leads and the admin list are unreadable to it. Only the service
@@ -159,12 +162,14 @@ category, so saving products would be rejected until the new frontend is live.
 
 ### Order-source and abandoned-lead release
 
-Two migrations ship together:
+Three migrations ship together:
 
 - `20261212090000_order_source.sql` adds `orders.source` and gives `place_order`
   an optional source argument.
 - `20261214090000_checkout_leads.sql` adds `checkout_leads` and
   `save_checkout_lead()` for forms that are filled in but not submitted.
+- `20261217090000_checkout_lead_tag.sql` adds the `INCOMPLETE`/`COMPLETED` seller
+  tag shown on leads inside the orders list.
 
 Deploy in this order:
 

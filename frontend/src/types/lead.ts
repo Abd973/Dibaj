@@ -1,8 +1,12 @@
 import type { OrderLinePayload } from './order';
 
+/** Seller-visible tag on an incomplete form shown in the orders list. */
+export type LeadTag = 'INCOMPLETE' | 'COMPLETED';
+
 /**
  * One abandoned order form: it has a valid phone, so the seller can call the
- * customer, but no order was submitted. It is not an order and has no totals.
+ * customer, but no order was submitted. It is listed inside «الطلبات» with a
+ * «غير مكتمل» / «مكتمل» tag and never has prices or totals.
  */
 export interface CheckoutLead {
   id: number;
@@ -16,7 +20,20 @@ export interface CheckoutLead {
   deliveryAddress: string;
   /** Link that brought the visitor in (`?src=`), if any; not required for a lead. */
   source: string | null;
+  tag: LeadTag;
+  createdAt: string;
   updatedAt: string;
+}
+
+/** One chosen colour on an incomplete form. */
+export interface LeadItem {
+  variantName: string | null;
+  quantity: number;
+}
+
+/** The read-only details of an incomplete form (no prices or totals). */
+export interface CheckoutLeadDetail extends Omit<CheckoutLead, 'itemsSummary'> {
+  items: LeadItem[];
 }
 
 /** What the browser sends while the customer fills in the form. */

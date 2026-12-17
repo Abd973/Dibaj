@@ -87,8 +87,8 @@ export interface PlaceOrderPayload {
   /** Link attribution captured from `?src=`; the server validates it. */
   source: string | null;
   /**
-   * The form's checkout id, so an already-saved lead becomes CONVERTED instead
-   * of staying in the «طلبات غير مكتملة» list.
+   * The form's checkout id, so an already-saved lead disappears from the
+   * orders list once the real order is stored.
    */
   checkoutId?: string;
 }
