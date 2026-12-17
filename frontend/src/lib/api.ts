@@ -14,7 +14,7 @@ import type {
   VariantWritePayload,
 } from '../types/admin';
 import type { Review } from '../types/review';
-import type { CheckoutLead, SaveLeadPayload } from '../types/lead';
+import type { CheckoutLead, CheckoutLeadDetail, LeadTag, SaveLeadPayload } from '../types/lead';
 import { supabase } from './supabase';
 
 /**
@@ -175,9 +175,12 @@ export const api = {
   deleteOrder: (id: number) =>
     request<void>(`/admin/orders/${id}`, { method: 'DELETE' }, { auth: true }),
 
-  // --- Admin abandoned-checkout leads ---
+  // --- Admin incomplete forms (shown inside the orders list) ---
   listLeads: () => request<CheckoutLead[]>('/admin/leads', {}, { auth: true }),
-  dismissLead: (id: number) =>
+  getLead: (id: number) => request<CheckoutLeadDetail>(`/admin/leads/${id}`, {}, { auth: true }),
+  updateLeadTag: (id: number, tag: LeadTag) =>
+    request<void>(`/admin/leads/${id}/tag`, { method: 'PUT', ...jsonBody({ tag }) }, { auth: true }),
+  deleteLead: (id: number) =>
     request<void>(`/admin/leads/${id}`, { method: 'DELETE' }, { auth: true }),
 
   // --- Admin products ---

@@ -37,6 +37,7 @@ create table storage.buckets (
 \i supabase/migrations/20261118090000_product_category.sql
 \i supabase/migrations/20261212090000_order_source.sql
 \i supabase/migrations/20261214090000_checkout_leads.sql
+\i supabase/migrations/20261217090000_checkout_lead_tag.sql
 
 -- ---------------------------------------------------------------- fixtures
 insert into public.products (id, name, price, category, is_active)
@@ -305,6 +306,7 @@ begin
     if lead.status <> 'OPEN' then raise exception 'FAIL lead status: %', lead.status; end if;
     if lead.customer_name <> 'عميل متردد' then raise exception 'FAIL lead name: %', lead.customer_name; end if;
     if lead.source <> 'my-ad' then raise exception 'FAIL lead source: %', lead.source; end if;
+    if lead.tag <> 'INCOMPLETE' then raise exception 'FAIL default lead tag: %', lead.tag; end if;
     if lead.product_name <> 'شال' then raise exception 'FAIL lead product: %', lead.product_name; end if;
     if jsonb_array_length(lead.items) <> 2 then raise exception 'FAIL lead items: %', lead.items; end if;
     if lead.items -> 0 ->> 'variant_name' <> 'أحمر'
@@ -335,6 +337,42 @@ begin
     if lead.source is not null then raise exception 'FAIL cleared source: %', lead.source; end if;
 
     raise notice 'ok: repeated saves update the same lead row';
+end $$;
+
+-- The seller's tag is independent of form saves and only allows its two values.
+do $$
+declare lead public.checkout_leads; rejected boolean := false;
+begin
+    update public.checkout_leads set tag = 'COMPLETED'
+    where checkout_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid;
+
+    perform public.save_checkout_lead(
+        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,
+        '01011112222', 'اسم بعد الوسم', 1, '[]'::jsonb, null, null, null, null);
+
+    select * into lead from public.checkout_leads
+    where checkout_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid;
+
+    if lead.tag <> 'COMPLETED' or lead.customer_phone <> '01011112222' then
+        raise exception 'FAIL completed tag after save: %, %', lead.tag, lead.customer_phone;
+    end if;
+
+    begin
+        update public.checkout_leads set tag = 'DONE'
+        where checkout_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid;
+    exception when check_violation then rejected := true;
+    end;
+
+    if not rejected then raise exception 'FAIL invalid lead tag accepted'; end if;
+
+    update public.checkout_leads set tag = 'INCOMPLETE'
+    where checkout_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid;
+
+    select * into lead from public.checkout_leads
+    where checkout_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid;
+    if lead.tag <> 'INCOMPLETE' then raise exception 'FAIL moved back tag: %', lead.tag; end if;
+
+    raise notice 'ok: lead tag moves between INCOMPLETE and COMPLETED and survives saves';
 end $$;
 
 -- Dismissing hides the lead for good; a late save must not bring it back.

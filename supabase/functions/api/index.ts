@@ -20,6 +20,8 @@ const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
 })
 
 const ORDER_STATUSES = ['NEW', 'CONTACTING', 'CONFIRMED', 'RECEIVED', 'REJECTED', 'NO_SHOW']
+/** Seller-visible tags for incomplete forms shown in the orders list. */
+const LEAD_TAGS = ['INCOMPLETE', 'COMPLETED']
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const BUCKET = 'product-images'
@@ -663,43 +665,103 @@ async function deleteOrder(id: number): Promise<Result> {
 }
 
 // ---------------------------------------------------------------------------
-// Admin: abandoned-checkout leads
+// Admin: abandoned-checkout leads (incomplete forms listed with orders)
 // ---------------------------------------------------------------------------
 
-async function listLeads(): Promise<Row[]> {
-  const { data, error } = await db
-    .from('checkout_leads')
-    .select('id,customer_phone,customer_name,product_name,items,governorate,city,delivery_address,source,updated_at')
-    .eq('status', 'OPEN')
-    .order('updated_at', { ascending: false })
+const LEAD_SELECT =
+  'id,customer_phone,customer_name,product_name,items,governorate,city,delivery_address,source,tag,created_at,updated_at'
 
-  return requireRows('checkout leads', data, error).map((lead) => ({
+function leadItems(items: unknown): Row[] {
+  return Array.isArray(items) ? (items as Row[]) : []
+}
+
+function leadSummary(items: unknown): string {
+  return leadItems(items)
+    .map((entry) => {
+      const line = (entry ?? {}) as Row
+      // A product without colours has no variant name; the product name
+      // is already shown beside this summary.
+      return line.variant_name
+        ? `${line.variant_name} × ${line.quantity}`
+        : `${line.quantity} قطعة`
+    })
+    .join('، ')
+}
+
+function leadSummaryRow(lead: Row) {
+  return {
     id: lead.id,
     customerPhone: lead.customer_phone,
     customerName: lead.customer_name,
     productName: lead.product_name,
-    itemsSummary: Array.isArray(lead.items)
-      ? lead.items
-          .map((entry) => {
-            const line = (entry ?? {}) as Row
-            // A product without colours has no variant name; the product name
-            // is already shown beside this summary.
-            return line.variant_name
-              ? `${line.variant_name} × ${line.quantity}`
-              : `${line.quantity} قطعة`
-          })
-          .join('، ')
-      : '',
+    itemsSummary: leadSummary(lead.items),
     governorate: lead.governorate ?? '',
     city: lead.city ?? '',
     deliveryAddress: lead.delivery_address ?? '',
     source: lead.source ?? null,
+    tag: lead.tag,
+    createdAt: lead.created_at,
     updatedAt: lead.updated_at,
-  }))
+  }
 }
 
-/** Hides a lead from the open list without deleting its history. */
-async function dismissLead(id: number): Promise<Result> {
+async function listLeads(): Promise<Row[]> {
+  const { data, error } = await db
+    .from('checkout_leads')
+    .select(LEAD_SELECT)
+    .eq('status', 'OPEN')
+    .order('created_at', { ascending: false })
+
+  return requireRows('checkout leads', data, error).map(leadSummaryRow)
+}
+
+async function getLead(id: number) {
+  const { data, error } = await db
+    .from('checkout_leads')
+    .select(LEAD_SELECT)
+    .eq('id', id)
+    .eq('status', 'OPEN')
+    .maybeSingle()
+
+  if (error) internal('checkout lead', error)
+  if (!data) throw new HttpError(404, 'الطلب غير المكتمل غير موجود.')
+
+  return {
+    ...leadSummaryRow(data),
+    items: leadItems(data.items).map((entry) => {
+      const line = (entry ?? {}) as Row
+      return {
+        variantName: line.variant_name ?? null,
+        quantity: Number(line.quantity) || 0,
+      }
+    }),
+  }
+}
+
+/** Moves an incomplete form between «غير مكتمل» and «مكتمل». */
+async function updateLeadTag(id: number, body: Row): Promise<Result> {
+  const tag = text(body.tag)
+  if (!LEAD_TAGS.includes(tag)) {
+    throw new HttpError(400, 'وسم الطلب غير صالح.')
+  }
+
+  const { data, error } = await db
+    .from('checkout_leads')
+    .update({ tag })
+    .eq('id', id)
+    .eq('status', 'OPEN')
+    .select('id')
+
+  if (error) internal('update lead tag', error)
+  if (!data || data.length === 0) throw new HttpError(404, 'الطلب غير المكتمل غير موجود.')
+  return { status: 204 }
+}
+
+/**
+ * Deletes a lead from the orders list. It is marked DISMISSED instead of being
+ * removed so a late save from the still-open form cannot bring it back.
+ */
+async function deleteLead(id: number): Promise<Result> {
   const { data, error } = await db
     .from('checkout_leads')
     .update({ status: 'DISMISSED' })
@@ -707,7 +769,7 @@ async function dismissLead(id: number): Promise<Result> {
     .eq('status', 'OPEN')
     .select('id')
 
-  if (error) internal('dismiss lead', error)
+  if (error) internal('delete lead', error)
   if (!data || data.length === 0) throw new HttpError(404, 'الطلب غير المكتمل غير موجود.')
   return { status: 204 }
 }
@@ -1118,7 +1180,13 @@ async function route(req: Request, url: URL, path: string): Promise<Result> {
 
     if (section === 'leads') {
       if (!parts[2] && method === 'GET') return { body: await listLeads() }
-      if (!parts[3] && method === 'DELETE') return dismissLead(pathId(parts[2]))
+
+      const leadId = pathId(parts[2])
+      if (!parts[3] && method === 'GET') return { body: await getLead(leadId) }
+      if (parts[3] === 'tag' && method === 'PUT') {
+        return updateLeadTag(leadId, await bodyJson(req))
+      }
+      if (!parts[3] && method === 'DELETE') return deleteLead(leadId)
     }
 
     if (section === 'products') {

@@ -2,7 +2,6 @@ import BrandLockup from '../BrandLockup';
 import Link from '../Link';
 import type { AdminSection } from '../../lib/router';
 import OrdersPanel from './OrdersPanel';
-import LeadsPanel from './LeadsPanel';
 import ProductsPanel from './ProductsPanel';
 import ReviewsPanel from './ReviewsPanel';
 import ShippingPanel from './ShippingPanel';
@@ -10,7 +9,6 @@ import SettingsPanel from './SettingsPanel';
 
 const sections: { id: AdminSection; label: string }[] = [
   { id: 'orders', label: 'الطلبات' },
-  { id: 'leads', label: 'طلبات غير مكتملة' },
   { id: 'products', label: 'المنتجات' },
   { id: 'reviews', label: 'آراء العملاء' },
   { id: 'shipping', label: 'الشحن' },
@@ -37,7 +35,6 @@ export default function AdminDashboard({ section }: AdminDashboardProps) {
         </Link>
 
         {section === 'orders' && <OrdersPanel />}
-        {section === 'leads' && <LeadsPanel />}
         {section === 'products' && <ProductsPanel />}
         {section === 'reviews' && <ReviewsPanel />}
         {section === 'shipping' && <ShippingPanel />}

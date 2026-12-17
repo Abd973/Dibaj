@@ -13,7 +13,7 @@ import type { ProductCategory } from '../types/product';
  * understood so a bookmarked dashboard keeps working, but new links always use
  * real paths.
  */
-export type AdminSection = 'orders' | 'leads' | 'products' | 'reviews' | 'shipping' | 'settings';
+export type AdminSection = 'orders' | 'products' | 'reviews' | 'shipping' | 'settings';
 
 export type Route =
   | { name: 'home' }
@@ -23,7 +23,6 @@ export type Route =
 
 const ADMIN_SECTIONS: AdminSection[] = [
   'orders',
-  'leads',
   'products',
   'reviews',
   'shipping',
