@@ -185,7 +185,7 @@ export default function OrdersPanel() {
             onClick={switchView}
           >
             {view === 'orders'
-              ? `طلبات غير مكتملة (${incompleteCount})`
+              ? `طلبات غير مكتملة ${incompleteCount}`
               : 'رجوع للطلبات'}
           </button>
           <button type="button" className="btn btn--outline" onClick={feed.reload}>
