@@ -45,10 +45,18 @@ frontend.
   The seller can move the tag to «مكتمل» or back. A submitted order marks that
   lead `CONVERTED` and removes it from the list. A lead is never an order: it has
   no prices or totals, and only a phone is required.
+- **New-order web push.** Each admin can enable notifications on each phone or
+  browser from the toggle above the orders list. The browser's push subscription
+  is stored in `push_subscriptions` and owned by that admin's user id. After an
+  order is stored, the Edge Function sends every subscribed device a minimal
+  notice — customer name, governorate, and total only, no phone number,
+  address, or order lines — and opens `/admin/orders` when tapped. A notification failure is
+  logged and never fails the order. The VAPID key pair lives in the function
+  secrets, never in the frontend or the repository.
 - **Row Level Security** is on everywhere. The anon key can read only active
   products, enabled shipping rates/cities, and the settings row; orders, order
-  items, checkout leads and the admin list are unreadable to it. Only the service
-  role behind the function writes.
+  items, checkout leads, push subscriptions and the admin list are unreadable to
+  it. Only the service role behind the function writes.
 
 ## Run locally
 
@@ -107,6 +115,28 @@ public origin the storefront is served from must be listed — currently the cus
 domain `https://dibaj.trade` (and its `www` host) plus the `*.vercel.app` URL.
 Add a new entry here whenever another domain is pointed at the frontend, or that
 domain will load the page yet fail every API call with "تعذر الاتصال بالخادم".
+
+**Web-push keys (needed once).** Generate a VAPID key pair and store it as a
+function secret. Run this from the repository root; it prints only the public
+key, so redirect the JSON to a file and keep it out of git:
+
+```bash
+npx --yes deno eval '
+import * as webpush from "jsr:@negrel/webpush@0.5.0";
+const keys = await webpush.generateVapidKeys({ extractable: true });
+console.error("public key:", await webpush.exportApplicationServerKey(keys));
+console.log(JSON.stringify(await webpush.exportVapidKeys(keys)));
+' > /tmp/vapid.json
+
+npx supabase secrets set VAPID_KEYS="$(cat /tmp/vapid.json)" VAPID_SUBJECT=mailto:you@example.com
+rm /tmp/vapid.json
+```
+
+`VAPID_SUBJECT` must be a `mailto:` or `https:` contact, so the push services can
+reach you if something goes wrong. Changing the key pair invalidates existing
+subscriptions: every admin must toggle notifications off and on again. Deleting
+`VAPID_KEYS` only disables notifications; orders and the rest of the dashboard
+keep working.
 
 **Create the seller account.** Supabase Dashboard → Authentication → Users → Add
 user (email + password), then allow-list it:
@@ -181,6 +211,21 @@ Deploy in this order:
 The new order-source argument defaults to `null`, and lead saving is optional, so
 the old function and the old frontend keep placing orders (with no tag and no
 leads) between steps 2 and 4.
+
+### New-order push release
+
+- `20261219090000_push_subscriptions.sql` adds `push_subscriptions`, readable and
+  writable only by the service role (RLS is on with no policies).
+- Set `VAPID_KEYS` and `VAPID_SUBJECT` as function secrets before deploying, as
+  shown in **Deploy**. Without them orders still work; only notifications are
+  skipped, and the toggle cannot subscribe.
+- Deploy the function, then the frontend. The service worker is the static file
+  `frontend/public/sw.js`, served at `/sw.js`.
+- On each admin phone, open `/admin/orders` over HTTPS (localhost is the only
+  non-HTTPS exception), tap «تفعيل الإشعارات», allow notifications, then place a
+  test order. Android Chrome supports this without installing the app.
+- Each admin does this once per browser. To stop notices on one device, tap
+  «إيقاف الإشعارات» on that device.
 
 ## Costs and limits
 

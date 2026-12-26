@@ -8,6 +8,7 @@ import type { CheckoutLead, LeadTag } from '../../types/lead';
 import type { OrderStatus, OrderSummary } from '../../types/order';
 import LeadDetailView from './LeadDetailView';
 import OrderDetailView from './OrderDetailView';
+import PushToggle from './PushToggle';
 
 /**
  * One row in the orders page: a submitted order or an incomplete form (a valid
@@ -193,6 +194,8 @@ export default function OrdersPanel() {
           </button>
         </div>
       </div>
+
+      {view === 'orders' && <PushToggle />}
 
       {feed.loading && (
         <p className="admin-muted" role="status">

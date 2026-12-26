@@ -38,6 +38,7 @@ create table storage.buckets (
 \i supabase/migrations/20261212090000_order_source.sql
 \i supabase/migrations/20261214090000_checkout_leads.sql
 \i supabase/migrations/20261217090000_checkout_lead_tag.sql
+\i supabase/migrations/20261219090000_push_subscriptions.sql
 
 -- ---------------------------------------------------------------- fixtures
 insert into public.products (id, name, price, category, is_active)
@@ -446,6 +447,36 @@ begin
 
     if bad <> 0 then raise exception 'FAIL reconciliation: % orders', bad; end if;
     raise notice 'ok: subtotal and total match the stored lines';
+end $$;
+
+-- ------------------------------------------------- push subscriptions
+do $$
+declare owner uuid := '11111111-1111-4111-8111-111111111111'; rejected boolean := false;
+begin
+    insert into auth.users (id) values (owner) on conflict do nothing;
+
+    insert into public.push_subscriptions (user_id, endpoint, p256dh, auth)
+    values (owner, 'https://push.example/abc', 'p256dh-value', 'auth-value');
+
+    -- The same endpoint belongs to one browser, so re-subscribing updates the
+    -- existing row instead of adding a duplicate.
+    insert into public.push_subscriptions (user_id, endpoint, p256dh, auth)
+    values (owner, 'https://push.example/abc', 'newer-p256dh', 'auth-value')
+    on conflict (endpoint) do update set p256dh = excluded.p256dh;
+
+    if (select count(*) from public.push_subscriptions where endpoint = 'https://push.example/abc') <> 1 then
+        raise exception 'FAIL duplicate push endpoint row';
+    end if;
+
+    begin
+        insert into public.push_subscriptions (user_id, endpoint, p256dh, auth)
+        values (owner, 'https://push.example/abc', 'x', 'y');
+    exception when unique_violation then rejected := true;
+    end;
+
+    if not rejected then raise exception 'FAIL duplicate push endpoint accepted'; end if;
+
+    raise notice 'ok: push subscriptions keep one row per endpoint';
 end $$;
 
 -- ------------------------------------------------- anon cannot call the function

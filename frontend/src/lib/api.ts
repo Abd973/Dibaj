@@ -183,6 +183,25 @@ export const api = {
   deleteLead: (id: number) =>
     request<void>(`/admin/leads/${id}`, { method: 'DELETE' }, { auth: true }),
 
+  // --- Admin new-order push notifications ---
+  getPushPublicKey: () =>
+    request<{ publicKey: string }>('/admin/push/public-key', {}, { auth: true }),
+  subscribeToPush: (subscription: {
+    endpoint: string;
+    keys: { p256dh: string; auth: string };
+  }) =>
+    request<void>(
+      '/admin/push/subscribe',
+      { method: 'POST', ...jsonBody(subscription) },
+      { auth: true },
+    ),
+  unsubscribeFromPush: (endpoint: string) =>
+    request<void>(
+      '/admin/push/subscribe',
+      { method: 'DELETE', ...jsonBody({ endpoint }) },
+      { auth: true },
+    ),
+
   // --- Admin products ---
   listAllProducts: () => request<AdminProduct[]>('/admin/products', {}, { auth: true }),
   createProduct: (payload: ProductWritePayload) =>
