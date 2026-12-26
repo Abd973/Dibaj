@@ -806,23 +806,28 @@ async function deleteLead(id: number): Promise<Result> {
  * imported lazily so a missing or broken secret only disables notifications and
  * never blocks the storefront or the order itself.
  */
-const VAPID_KEYS = Deno.env.get('VAPID_KEYS') ?? ''
-const VAPID_SUBJECT = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:admin@dibaj.trade'
+const DEFAULT_VAPID_SUBJECT = 'mailto:admin@dibaj.trade'
 
 let applicationServer: Promise<webpush.ApplicationServer> | null = null
 
 function pushServer(): Promise<webpush.ApplicationServer> {
-  if (!VAPID_KEYS) {
+  // Read the secrets at call time rather than module load, so a newly set
+  // secret does not depend on an isolate that booted before it existed. The
+  // values are never logged.
+  const vapidKeysJson = Deno.env.get('VAPID_KEYS') ?? ''
+  const subject = Deno.env.get('VAPID_SUBJECT') || DEFAULT_VAPID_SUBJECT
+
+  if (!vapidKeysJson) {
     return Promise.reject(new Error('VAPID_KEYS is not configured'))
   }
 
   if (!applicationServer) {
     applicationServer = (async () => {
-      const vapidKeys = await webpush.importVapidKeys(JSON.parse(VAPID_KEYS), {
+      const vapidKeys = await webpush.importVapidKeys(JSON.parse(vapidKeysJson), {
         extractable: false,
       })
       return await webpush.ApplicationServer.new({
-        contactInformation: VAPID_SUBJECT,
+        contactInformation: subject,
         vapidKeys,
       })
     })()
