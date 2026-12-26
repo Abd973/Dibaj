@@ -11,3 +11,7 @@ __pycache__/
 
 # Supabase CLI installed at the repository root
 node_modules/
+
+# Local Edge Function secrets (never commit real keys)
+supabase/functions/.env
+supabase/functions/.env.*
