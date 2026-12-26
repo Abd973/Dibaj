@@ -134,6 +134,7 @@ The exact required fields and validation rules can be refined before implementat
 - Cash on delivery is a likely option but must be confirmed before implementation.
 - A messanger button or whatsApp button so users can contact if they need further information.
 - The admin dashboard is the initial place to review incoming orders.
+- Every admin can enable web-push notifications on each phone or browser from the orders page. A newly stored order sends every subscribed device a minimal notification — customer name, governorate, and total only, with no phone number, address, or order lines — and tapping it opens `/admin/orders`. A notification failure is logged and never fails the customer's order. The VAPID key pair is a backend secret and is never shipped to the browser.
 
 ## 9. Admin Dashboard and Authentication
 
@@ -176,6 +177,7 @@ The final schema should be designed before implementing persistence. Suggested e
 - `orders` (including the optional link `source` code)
 - `order_items`
 - `checkout_leads` (phone-first leads from unsubmitted forms, with a browser-generated `checkout_id`, an `OPEN`/`CONVERTED`/`DISMISSED` lifecycle status, and an `INCOMPLETE`/`COMPLETED` seller tag)
+- `push_subscriptions` (one browser push endpoint per admin device, service-role only)
 
 Potential relationships:
 - A product can have many variants and images.
@@ -184,6 +186,7 @@ Potential relationships:
 - An order stores the delivery/contact details and order-time subtotal, shipping fee, and final total.
 - An order may also store the optional `?src=` link code that brought the customer in.
 - A checkout lead references the product it was started for and snapshots the chosen colour names; it is independent of orders and is marked converted only by the matching `checkout_id`. Its `INCOMPLETE`/`COMPLETED` seller tag is independent of the hidden `OPEN`/`CONVERTED`/`DISMISSED` lifecycle and of real order statuses.
+- A push subscription belongs to one admin user and one browser endpoint; re-subscribing the same browser updates its owner instead of duplicating the row.
 
 Use database constraints and transactions where appropriate, especially when creating an order and its order items.
 
@@ -203,6 +206,8 @@ Exact paths and DTOs may change during design, but the API should cover these ca
 - Create/update/activate/deactivate products, variants, and images.
 - View and manage shipping rates and destination availability.
 - List orders, get order details, and update order status.
+- List and manage incomplete forms, and switch their `INCOMPLETE`/`COMPLETED` tag.
+- Read the push public key and register or remove this browser's notification subscription.
 
 All admin endpoints must enforce authorization on the backend. The frontend hiding an admin button or page is not a security control.
 
@@ -243,6 +248,7 @@ The MVP is ready for real customers only when:
 11. When the total number of ordered pieces reaches the seller-configured free-shipping threshold, the shipping fee is zero and the order snapshot records that zero fee.
 12. When the customer arrives through a link carrying `?src=<code>`, the saved order records that code so sales from different links can be told apart.
 13. When a valid phone number is entered in an order form that is not submitted, the form is saved as one incomplete order (updated in place, never duplicated) and is reachable from the «طلبات غير مكتملة» button inside «الطلبات», tagged «غير مكتمل», without mixing into the normal orders list; submitting the real order removes it from the list, and the seller can open its details, switch its tag to «مكتمل» or back, or delete it.
+14. When an order is stored, every admin device that enabled notifications receives a web push with the customer name, governorate, and total only; a notification failure does not fail the order.
 
 ## 15. Suggested Implementation Plan
 

@@ -11,6 +11,7 @@
  * ALLOWED_ORIGINS (comma separated) narrows CORS to the deployed frontend.
  */
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import * as webpush from 'jsr:@negrel/webpush@0.5.0'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -539,6 +540,28 @@ async function placeOrder(req: Request): Promise<Result> {
     if (leadError) console.error('[api] lead conversion failed', leadError)
   }
 
+  // The order is stored now, so nothing below may change the response. The
+  // notice carries only the customer name, governorate and total: the phone,
+  // address and order lines stay in the dashboard.
+  const orderReference = text(reference)
+  if (orderReference) {
+    const { data: savedOrder, error: savedOrderError } = await db
+      .from('orders')
+      .select('customer_name,total,governorate')
+      .eq('order_reference', orderReference)
+      .single()
+
+    if (savedOrderError || !savedOrder) {
+      console.error('[api] new-order push lookup failed', savedOrderError)
+    } else {
+      notifyNewOrder({
+        customerName: savedOrder.customer_name,
+        governorate: savedOrder.governorate,
+        total: Number(savedOrder.total),
+      })
+    }
+  }
+
   return { status: 201, body: { orderReference: reference } }
 }
 
@@ -772,6 +795,187 @@ async function deleteLead(id: number): Promise<Result> {
   if (error) internal('delete lead', error)
   if (!data || data.length === 0) throw new HttpError(404, 'الطلب غير المكتمل غير موجود.')
   return { status: 204 }
+}
+
+// ---------------------------------------------------------------------------
+// Admin: web-push notifications for new orders
+// ---------------------------------------------------------------------------
+
+/**
+ * VAPID keys are generated once and stored as Edge Function secrets. They are
+ * imported lazily so a missing or broken secret only disables notifications and
+ * never blocks the storefront or the order itself.
+ */
+const VAPID_KEYS = Deno.env.get('VAPID_KEYS') ?? ''
+const VAPID_SUBJECT = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:admin@dibaj.trade'
+
+let applicationServer: Promise<webpush.ApplicationServer> | null = null
+
+function pushServer(): Promise<webpush.ApplicationServer> {
+  if (!VAPID_KEYS) {
+    return Promise.reject(new Error('VAPID_KEYS is not configured'))
+  }
+
+  if (!applicationServer) {
+    applicationServer = (async () => {
+      const vapidKeys = await webpush.importVapidKeys(JSON.parse(VAPID_KEYS), {
+        extractable: false,
+      })
+      return await webpush.ApplicationServer.new({
+        contactInformation: VAPID_SUBJECT,
+        vapidKeys,
+      })
+    })()
+
+    // A failed import must not be cached forever; the next order retries it.
+    applicationServer.catch(() => {
+      applicationServer = null
+    })
+  }
+
+  return applicationServer
+}
+
+/** Base64url without padding, the format browsers expect for the public key. */
+function base64Url(bytes: Uint8Array): string {
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+/** The application-server public key the browser needs in order to subscribe. */
+async function pushPublicKey(): Promise<Result> {
+  const server = await pushServer()
+  return { body: { publicKey: base64Url(await server.getVapidPublicKeyRaw()) } }
+}
+
+/** Validates one browser subscription before it is stored. */
+function parsePushSubscription(body: Row): webpush.PushSubscription {
+  const endpoint = text(body.endpoint)
+  const keys = (body.keys ?? {}) as Row
+  const p256dh = text(keys.p256dh)
+  const auth = text(keys.auth)
+
+  if (
+    !/^https:\/\/\S+$/.test(endpoint) ||
+    endpoint.length > 1000 ||
+    !/^[A-Za-z0-9_-]{20,200}$/.test(p256dh) ||
+    !/^[A-Za-z0-9_-]{10,100}$/.test(auth)
+  ) {
+    throw new HttpError(400, 'بيانات الإشعارات غير صالحة.')
+  }
+
+  return { endpoint, keys: { p256dh, auth } }
+}
+
+/**
+ * Stores (or refreshes) the current browser's subscription for this admin.
+ * `endpoint` is unique, so signing in on a browser that already had a
+ * subscription moves it to the new admin instead of duplicating it.
+ */
+async function savePushSubscription(userId: string, body: Row): Promise<Result> {
+  const subscription = parsePushSubscription(body)
+  const { error } = await db.from('push_subscriptions').upsert(
+    {
+      user_id: userId,
+      endpoint: subscription.endpoint,
+      p256dh: subscription.keys.p256dh,
+      auth: subscription.keys.auth,
+    },
+    { onConflict: 'endpoint' },
+  )
+  if (error) internal('save push subscription', error)
+  return { status: 204 }
+}
+
+/** Removes this admin's subscription for the current browser. */
+async function deletePushSubscription(userId: string, body: Row): Promise<Result> {
+  const endpoint = text(body.endpoint)
+  if (!endpoint) throw new HttpError(400, 'بيانات الإشعارات غير صالحة.')
+
+  const { error } = await db
+    .from('push_subscriptions')
+    .delete()
+    .eq('user_id', userId)
+    .eq('endpoint', endpoint)
+  if (error) internal('delete push subscription', error)
+  return { status: 204 }
+}
+
+interface NewOrderNotice {
+  customerName: string
+  governorate: string
+  total: number
+}
+
+/**
+ * Sends the minimal new-order notice (customer name, governorate, total) to
+ * every admin's subscribed browser. The phone number and address stay private.
+ */
+async function deliverNewOrderPush(order: NewOrderNotice): Promise<void> {
+  const { data, error } = await db
+    .from('push_subscriptions')
+    .select('id,endpoint,p256dh,auth')
+  if (error) throw error
+
+  const subscriptions = data ?? []
+  if (subscriptions.length === 0) return
+
+  const server = await pushServer()
+  const message = JSON.stringify({
+    title: 'طلب جديد',
+    body: `${order.customerName} · ${order.governorate} · ${Math.round(order.total)} ج.م.`,
+    url: '/admin/orders',
+    tag: 'new-order',
+  })
+
+  const gone: number[] = []
+
+  await Promise.all(
+    subscriptions.map(async (row) => {
+      const subscriber = server.subscribe({
+        endpoint: row.endpoint,
+        keys: { p256dh: row.p256dh, auth: row.auth },
+      })
+
+      try {
+        // One hour is long enough to reach a phone that was briefly offline.
+        await subscriber.pushTextMessage(message, { ttl: 60 * 60 })
+      } catch (cause) {
+        if (cause instanceof webpush.PushMessageError && cause.isGone()) {
+          gone.push(row.id)
+        } else {
+          console.error('[api] push delivery failed', cause)
+        }
+      }
+    }),
+  )
+
+  // Expired subscriptions would fail on every later order; drop them now.
+  if (gone.length > 0) {
+    const { error: cleanupError } = await db
+      .from('push_subscriptions')
+      .delete()
+      .in('id', gone)
+    if (cleanupError) console.error('[api] push cleanup failed', cleanupError)
+  }
+}
+
+/**
+ * Fire-and-forget after the order is already stored. `EdgeRuntime.waitUntil`
+ * keeps the function alive for the send; without it the request may end first.
+ * A notification failure is logged and never fails the customer's order.
+ */
+function notifyNewOrder(order: NewOrderNotice): void {
+  const task = deliverNewOrderPush(order).catch((cause) => {
+    console.error('[api] new-order push skipped', cause)
+  })
+
+  const runtime = (globalThis as {
+    EdgeRuntime?: { waitUntil?: (promise: Promise<unknown>) => void }
+  }).EdgeRuntime
+
+  if (runtime?.waitUntil) runtime.waitUntil(task)
 }
 
 // ---------------------------------------------------------------------------
@@ -1187,6 +1391,16 @@ async function route(req: Request, url: URL, path: string): Promise<Result> {
         return updateLeadTag(leadId, await bodyJson(req))
       }
       if (!parts[3] && method === 'DELETE') return deleteLead(leadId)
+    }
+
+    if (section === 'push') {
+      if (parts[2] === 'public-key' && method === 'GET') return pushPublicKey()
+      if (parts[2] === 'subscribe' && method === 'POST') {
+        return savePushSubscription(user.id, await bodyJson(req))
+      }
+      if (parts[2] === 'subscribe' && method === 'DELETE') {
+        return deletePushSubscription(user.id, await bodyJson(req))
+      }
     }
 
     if (section === 'products') {
