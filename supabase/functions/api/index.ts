@@ -845,7 +845,15 @@ function base64Url(bytes: Uint8Array): string {
 
 /** The application-server public key the browser needs in order to subscribe. */
 async function pushPublicKey(): Promise<Result> {
-  const server = await pushServer()
+  let server: webpush.ApplicationServer
+  try {
+    server = await pushServer()
+  } catch (error) {
+    // Most likely VAPID_KEYS / VAPID_SUBJECT is missing or malformed. Log the
+    // real reason server-side; the dashboard gets a clear setup message.
+    console.error('[api] push configuration invalid', error)
+    throw new HttpError(503, 'الإشعارات غير مهيأة على الخادم بعد.')
+  }
   return { body: { publicKey: base64Url(await server.getVapidPublicKeyRaw()) } }
 }
 

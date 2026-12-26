@@ -138,6 +138,17 @@ subscriptions: every admin must toggle notifications off and on again. Deleting
 `VAPID_KEYS` only disables notifications; orders and the rest of the dashboard
 keep working.
 
+For local development (`npx supabase functions serve api`), hosted secrets are
+not visible. Put the same two values in `supabase/functions/.env` (which is
+git-ignored), keeping the JSON on one line inside single quotes:
+
+```dotenv
+VAPID_KEYS='{"publicKey":"...","privateKey":"..."}'
+VAPID_SUBJECT=mailto:you@example.com
+```
+
+Restart `functions serve` after changing that file.
+
 **Create the seller account.** Supabase Dashboard → Authentication → Users → Add
 user (email + password), then allow-list it:
 
